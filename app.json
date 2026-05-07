@@ -13,8 +13,7 @@
     },
     "plugins": [
       "expo-router",
-      "expo-sqlite",
-      "expo-font"
+      "expo-sqlite"
     ],
     "experiments": {
       "typedRoutes": true
