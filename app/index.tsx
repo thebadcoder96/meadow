@@ -32,7 +32,7 @@ export default function Home() {
     }, [refresh]),
   );
 
-  const totalDue = decks.reduce((s, d) => s + d.dueCount, 0);
+  const totalDue = decks.reduce((s, d) => s + d.dueCount + d.newCount, 0);
   const estimatedMinutes = Math.max(1, Math.round(totalDue * 0.5)); // ~30s per card heuristic
 
   return (

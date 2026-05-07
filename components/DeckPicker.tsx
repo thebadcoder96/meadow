@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import { View, Text, Pressable, ScrollView } from 'react-native';
 import { ChevronRight, ChevronDown } from 'lucide-react-native';
 import { useTheme } from '@/hooks/useTheme';
@@ -34,6 +34,10 @@ export function DeckPicker({ selectedId, onSelect }: Props) {
       onSelect(mapped[0]);
     }
   }, [selectedId, onSelect]);
+
+  useEffect(() => {
+    refresh();
+  }, [refresh]);
 
   const toggle = () => {
     Haptics.selectionAsync();

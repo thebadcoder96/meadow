@@ -28,7 +28,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     void writeSetting('theme_id', id);
   };
 
-  const value = useMemo(() => ({ theme: getTheme(themeId), themeId, setThemeId }), [themeId]);
+  const value = useMemo(() => ({ theme: getTheme(themeId), themeId, setThemeId }), [themeId, setThemeId]);
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }

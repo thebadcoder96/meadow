@@ -16,7 +16,7 @@ export function VerseStrip() {
           lineHeight: 17,
         }}
       >
-        "{verse.text}" · {verse.ref}
+        {`"${verse.text}"`} · {verse.ref}
       </Text>
     </View>
   );

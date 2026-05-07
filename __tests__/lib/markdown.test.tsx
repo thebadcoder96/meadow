@@ -1,4 +1,4 @@
-import { tokenizeInline } from '@/lib/markdown';
+import { tokenizeInline } from '@/lib/markdownTokenizer';
 
 describe('markdown tokenizer', () => {
   test('plain text', () => {

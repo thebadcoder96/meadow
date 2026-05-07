@@ -6,6 +6,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { ThemeProvider } from '@/components/ThemeProvider';
 import { runMigrations } from '@/db/client';
+import { useSettings } from '@/store/settings';
 import '../global.css';
 
 export default function RootLayout() {
@@ -13,9 +14,10 @@ export default function RootLayout() {
 
   useEffect(() => {
     runMigrations()
+      .then(() => useSettings.getState().hydrate())
       .then(() => setReady(true))
       .catch((err) => {
-        console.error('Migration failed:', err);
+        console.error('Migration/hydrate failed:', err);
         setReady(true); // proceed anyway — better to render an empty UI than spin forever
       });
   }, []);
