@@ -8,6 +8,7 @@ import { StudyHeader } from '@/components/study/StudyHeader';
 import { RatingButtons } from '@/components/study/RatingButtons';
 import { BasicCard } from '@/components/cards/BasicCard';
 import { ClozeCard } from '@/components/cards/ClozeCard';
+import { McqCard } from '@/components/cards/McqCard';
 
 export default function Study() {
   const { deckId } = useLocalSearchParams<{ deckId: string }>();
@@ -16,11 +17,15 @@ export default function Study() {
   const session = useStudySession(deckId ?? 'all');
   const [revealed, setRevealed] = useState(false);
   const [marked, setMarked] = useState(false);
+  const [mcqAnswered, setMcqAnswered] = useState(false);
+  const [mcqSelectedIndex, setMcqSelectedIndex] = useState<number | null>(null);
 
   // Reset per-card UI state when card changes
   useEffect(() => {
     setRevealed(false);
     setMarked(false);
+    setMcqAnswered(false);
+    setMcqSelectedIndex(null);
   }, [session.current?.id]);
 
   if (session.loading) {
@@ -60,13 +65,29 @@ export default function Study() {
           {card.type === 'basic' && <BasicCard card={card} revealed={revealed} onReveal={() => setRevealed(true)} />}
           {card.type === 'cloze' && <ClozeCard card={card} revealed={revealed} onReveal={() => setRevealed(true)} />}
           {card.type === 'mcq' && (
-            <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-              <Text style={{ color: theme.textMuted }}>MCQ renderer comes in the next task</Text>
-            </View>
+            <McqCard
+              card={card}
+              onAnswered={(i) => {
+                setMcqAnswered(true);
+                setMcqSelectedIndex(i);
+              }}
+            />
           )}
         </View>
 
-        {revealed && <RatingButtons card={card} onRate={(r) => session.rate(r, { wasMarked: marked })} />}
+        {((card.type === 'basic' && revealed) ||
+          (card.type === 'cloze' && revealed) ||
+          (card.type === 'mcq' && mcqAnswered)) && (
+          <RatingButtons
+            card={card}
+            onRate={(r) =>
+              session.rate(r, {
+                wasMarked: marked,
+                selectedIndex: card.type === 'mcq' ? mcqSelectedIndex ?? undefined : undefined,
+              })
+            }
+          />
+        )}
       </View>
     </SafeAreaView>
   );
