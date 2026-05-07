@@ -38,6 +38,7 @@ export default function RootLayout() {
             <Stack.Screen name="deck/new" options={{ presentation: 'modal', headerShown: false }} />
             <Stack.Screen name="deck/[id]" />
             <Stack.Screen name="card/new" options={{ presentation: 'modal', headerShown: false }} />
+            <Stack.Screen name="study/[deckId]" />
           </Stack>
         </ThemeProvider>
       </SafeAreaProvider>
