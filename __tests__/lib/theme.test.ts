@@ -15,4 +15,14 @@ describe('theme', () => {
   test('getTheme falls back to Meadow for unknown id', () => {
     expect(getTheme('nonexistent').id).toBe('meadow');
   });
+
+  test('Midnight color tokens are correct', () => {
+    expect(themes.midnight.bg).toBe('#0E0E13');
+    expect(themes.midnight.accent).toBe('#9B7EBD');
+  });
+
+  test('getTheme returns correct theme on happy path', () => {
+    expect(getTheme('meadow')).toBe(themes.meadow);
+    expect(getTheme('midnight')).toBe(themes.midnight);
+  });
 });
