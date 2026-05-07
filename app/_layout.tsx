@@ -35,6 +35,7 @@ export default function RootLayout() {
           <StatusBar style="auto" />
           <Stack screenOptions={{ headerShown: false }}>
             <Stack.Screen name="index" />
+            <Stack.Screen name="deck/new" options={{ presentation: 'modal', headerShown: false }} />
           </Stack>
         </ThemeProvider>
       </SafeAreaProvider>
