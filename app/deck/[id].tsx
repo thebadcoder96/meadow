@@ -4,10 +4,11 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter, useFocusEffect } from 'expo-router';
 import { ChevronLeft } from 'lucide-react-native';
 import { useTheme } from '@/hooks/useTheme';
-import { getDeck, listCardsInDeck } from '@/db/queries';
+import { getDeck, listCardsInDeck, getStuckCards } from '@/db/queries';
 import type { Deck, Card } from '@/db/schema';
 import * as Haptics from 'expo-haptics';
 import type { AnyHref } from '@/lib/router';
+import { StuckStrip } from '@/components/deck/StuckStrip';
 
 export default function DeckDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -15,12 +16,14 @@ export default function DeckDetail() {
   const router = useRouter();
   const [deck, setDeck] = useState<Deck | null>(null);
   const [cards, setCards] = useState<Card[]>([]);
+  const [stuck, setStuck] = useState<Card[]>([]);
 
   const refresh = useCallback(async () => {
     if (!id) return;
     const d = await getDeck(id);
     setDeck(d ?? null);
     setCards(d ? await listCardsInDeck(id) : []);
+    setStuck(d ? await getStuckCards(id) : []);
   }, [id]);
 
   useFocusEffect(
@@ -82,6 +85,8 @@ export default function DeckDetail() {
             Study {dueNow > 0 ? `${dueNow} due` : `${newCards} new`}
           </Text>
         </Pressable>
+
+        <StuckStrip cards={stuck} />
 
         <Text
           style={{
