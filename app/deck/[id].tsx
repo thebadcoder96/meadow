@@ -19,8 +19,8 @@ export default function DeckDetail() {
   const refresh = useCallback(async () => {
     if (!id) return;
     const d = await getDeck(id);
-    if (d) setDeck(d);
-    setCards(await listCardsInDeck(id));
+    setDeck(d ?? null);
+    setCards(d ? await listCardsInDeck(id) : []);
   }, [id]);
 
   useFocusEffect(
@@ -39,7 +39,7 @@ export default function DeckDetail() {
     );
   }
 
-  const dueNow = cards.filter((c) => c.due <= Date.now()).length;
+  const dueNow = cards.filter((c) => c.due <= Date.now() && c.state !== 0).length;
   const newCards = cards.filter((c) => c.state === 0).length;
   const byType = {
     basic: cards.filter((c) => c.type === 'basic').length,
