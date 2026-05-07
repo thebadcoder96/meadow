@@ -35,7 +35,14 @@ export default function NewCard() {
     if (!deckId) return false;
     if (type === 'basic') return front.trim().length > 0 && back.trim().length > 0;
     if (type === 'cloze') return clozeText.includes('{{c1::') || clozeText.includes('{{c2::') || clozeText.includes('{{c3::');
-    if (type === 'mcq') return stem.trim().length > 0 && options.filter((o) => o.trim().length > 0).length >= 2 && correctIndex !== null;
+    if (type === 'mcq') {
+      if (stem.trim().length === 0) return false;
+      if (options.filter((o) => o.trim().length > 0).length < 2) return false;
+      if (correctIndex === null) return false;
+      // The marked-correct option must still be non-empty
+      if ((options[correctIndex] ?? '').trim().length === 0) return false;
+      return true;
+    }
     return false;
   })();
 
@@ -62,13 +69,24 @@ export default function NewCard() {
       } else if (type === 'cloze') {
         await createCard({ deckId, type: 'cloze', clozeText: clozeText.trim(), clozeIndex: 1, clozeExtra: clozeExtra.trim() || null });
       } else {
-        const cleaned = options.map((o) => o.trim()).filter((o) => o.length > 0);
+        // Remap correctIndex to its position in the filtered options array.
+        const filled = options
+          .map((o, i) => ({ text: o.trim(), original: i }))
+          .filter((o) => o.text.length > 0);
+        const remappedCorrect = filled.findIndex((o) => o.original === correctIndex);
+        if (remappedCorrect === -1) {
+          // Defensive: shouldn't happen since validation guarantees correctIndex points
+          // at a non-empty option, but bail rather than persist a broken card.
+          Alert.alert('Could not save card', 'Please mark a non-empty option as correct.');
+          setSaving(false);
+          return;
+        }
         await createCard({
           deckId,
           type: 'mcq',
           stem: stem.trim(),
-          options: cleaned,
-          correctIndex: correctIndex!,
+          options: filled.map((o) => o.text),
+          correctIndex: remappedCorrect,
           hint: hint.trim() || null,
           explanation: explanation.trim() || null,
         });
@@ -80,6 +98,7 @@ export default function NewCard() {
         reset();
         setSaving(false);
       } else {
+        setSaving(false);
         router.back();
       }
     } catch (err) {
