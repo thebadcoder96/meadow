@@ -36,6 +36,7 @@ export default function RootLayout() {
           <Stack screenOptions={{ headerShown: false }}>
             <Stack.Screen name="index" />
             <Stack.Screen name="deck/new" options={{ presentation: 'modal', headerShown: false }} />
+            <Stack.Screen name="deck/[id]" />
           </Stack>
         </ThemeProvider>
       </SafeAreaProvider>
