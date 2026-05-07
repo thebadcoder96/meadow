@@ -10,17 +10,21 @@ interface Props extends PressableProps {
   textStyle?: TextStyle;
 }
 
-export function Button({ label, variant = 'primary', size = 'md', style, textStyle, onPress, ...rest }: Props) {
+export function Button({ label, variant = 'primary', size = 'md', style, textStyle, onPress, disabled, ...rest }: Props) {
   const { theme } = useTheme();
 
   const bg = variant === 'primary' ? theme.accent : variant === 'secondary' ? 'transparent' : 'transparent';
   const borderColor = variant === 'secondary' ? theme.accent : 'transparent';
-  const fg = variant === 'primary' ? theme.bg : theme.text;
+  const fg =
+    variant === 'primary' ? theme.bg :
+    variant === 'ghost' ? theme.textMuted :
+    theme.text; // secondary
   const padV = size === 'sm' ? 8 : 12;
   const padH = size === 'sm' ? 14 : 18;
 
   return (
     <Pressable
+      disabled={disabled}
       onPress={(e) => {
         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
         onPress?.(e);
@@ -35,6 +39,7 @@ export function Button({ label, variant = 'primary', size = 'md', style, textSty
           paddingHorizontal: padH,
           alignItems: 'center',
           justifyContent: 'center',
+          opacity: disabled ? 0.45 : 1,
         },
         style,
       ]}

@@ -2,10 +2,8 @@ import { View, Text, Pressable } from 'react-native';
 import Svg, { Line, Ellipse } from 'react-native-svg';
 import { useRouter } from 'expo-router';
 import { useTheme } from '@/hooks/useTheme';
+import { AnyHref } from '@/lib/router';
 import * as Haptics from 'expo-haptics';
-
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-type AnyHref = any;
 
 interface Props {
   totalDue: number;
