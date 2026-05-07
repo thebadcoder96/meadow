@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { View, Text, TextInput, Pressable, ScrollView } from 'react-native';
+import { View, Text, TextInput, Pressable, ScrollView, Alert, ActivityIndicator } from 'react-native';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTheme } from '@/hooks/useTheme';
@@ -26,6 +26,7 @@ export default function NewDeck() {
       router.back();
     } catch (err) {
       console.error('createDeck failed:', err);
+      Alert.alert('Could not save deck', 'Please try again.');
       setSaving(false);
     }
   };
@@ -50,7 +51,11 @@ export default function NewDeck() {
             }}
             accessibilityLabel="Save deck"
           >
-            <Text style={{ color: theme.bg, fontWeight: '600', fontSize: 14 }}>Save</Text>
+            {saving ? (
+              <ActivityIndicator size="small" color={theme.bg} />
+            ) : (
+              <Text style={{ color: theme.bg, fontWeight: '600', fontSize: 14 }}>Save</Text>
+            )}
           </Pressable>
         </View>
 
