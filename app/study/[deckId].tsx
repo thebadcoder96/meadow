@@ -7,6 +7,7 @@ import { useStudySession } from '@/hooks/useStudySession';
 import { StudyHeader } from '@/components/study/StudyHeader';
 import { RatingButtons } from '@/components/study/RatingButtons';
 import { BasicCard } from '@/components/cards/BasicCard';
+import { ClozeCard } from '@/components/cards/ClozeCard';
 
 export default function Study() {
   const { deckId } = useLocalSearchParams<{ deckId: string }>();
@@ -57,9 +58,10 @@ export default function Study() {
 
         <View style={{ flex: 1 }}>
           {card.type === 'basic' && <BasicCard card={card} revealed={revealed} onReveal={() => setRevealed(true)} />}
-          {card.type !== 'basic' && (
+          {card.type === 'cloze' && <ClozeCard card={card} revealed={revealed} onReveal={() => setRevealed(true)} />}
+          {card.type === 'mcq' && (
             <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-              <Text style={{ color: theme.textMuted }}>{card.type} renderer comes in the next task</Text>
+              <Text style={{ color: theme.textMuted }}>MCQ renderer comes in the next task</Text>
             </View>
           )}
         </View>
