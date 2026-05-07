@@ -47,6 +47,7 @@ export const cards = sqliteTable('cards', {
   scheduledDays: real('scheduled_days').notNull(),
   reps: integer('reps').notNull(),
   lapses: integer('lapses').notNull(),
+  learningSteps: integer('learning_steps').notNull().default(0),
   state: integer('state').notNull(),
   lastReview: integer('last_review'),
 

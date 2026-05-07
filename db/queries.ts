@@ -51,6 +51,7 @@ export async function createCard(
     | 'scheduledDays'
     | 'reps'
     | 'lapses'
+    | 'learningSteps'
     | 'state'
   >,
 ): Promise<string> {
@@ -66,6 +67,7 @@ export async function createCard(
     scheduledDays: 0,
     reps: 0,
     lapses: 0,
+    learningSteps: 0,
     state: 0, // new
     createdAt: now,
     updatedAt: now,
@@ -108,9 +110,11 @@ export async function updateCardSchedule(
       | 'scheduledDays'
       | 'reps'
       | 'lapses'
+      | 'learningSteps'
       | 'state'
       | 'lastReview'
       | 'updatedAt'
+      | 'markedForReview'
     >
   >,
 ): Promise<void> {

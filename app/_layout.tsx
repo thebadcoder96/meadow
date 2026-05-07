@@ -16,6 +16,7 @@ export default function RootLayout() {
       .then(() => setReady(true))
       .catch((err) => {
         console.error('Migration failed:', err);
+        setReady(true); // proceed anyway — better to render an empty UI than spin forever
       });
   }, []);
 
