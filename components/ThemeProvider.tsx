@@ -1,5 +1,6 @@
-import { createContext, useState, ReactNode, useMemo } from 'react';
+import { createContext, useState, useEffect, type ReactNode, useMemo } from 'react';
 import { themes, getTheme, type Theme, type ThemeId } from '@/lib/theme';
+import { readSetting, writeSetting } from '@/db/settingsStore';
 
 interface ThemeContextValue {
   theme: Theme;
@@ -14,12 +15,20 @@ export const ThemeContext = createContext<ThemeContextValue>({
 });
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [themeId, setThemeId] = useState<ThemeId>('meadow');
+  const [themeId, setThemeIdState] = useState<ThemeId>('meadow');
 
-  const value = useMemo(
-    () => ({ theme: getTheme(themeId), themeId, setThemeId }),
-    [themeId],
-  );
+  useEffect(() => {
+    readSetting('theme_id').then((v) => {
+      if (v === 'meadow' || v === 'midnight') setThemeIdState(v);
+    });
+  }, []);
+
+  const setThemeId = (id: ThemeId) => {
+    setThemeIdState(id);
+    void writeSetting('theme_id', id);
+  };
+
+  const value = useMemo(() => ({ theme: getTheme(themeId), themeId, setThemeId }), [themeId]);
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }
