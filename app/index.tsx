@@ -1,13 +1,15 @@
 import { useCallback, useState } from 'react';
-import { View, ScrollView, Text } from 'react-native';
+import { View, ScrollView, Text, Pressable } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useFocusEffect } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
+import * as Haptics from 'expo-haptics';
 import { useTheme } from '@/hooks/useTheme';
 import { Header } from '@/components/home/Header';
 import { VerseStrip } from '@/components/home/VerseStrip';
 import { DeckRow } from '@/components/home/DeckRow';
 import { GardenCard } from '@/components/home/GardenCard';
 import { listDecks } from '@/db/queries';
+import { AnyHref } from '@/lib/router';
 
 interface HomeDeck {
   id: string;
@@ -19,6 +21,7 @@ interface HomeDeck {
 
 export default function Home() {
   const { theme } = useTheme();
+  const router = useRouter();
   const [decks, setDecks] = useState<HomeDeck[]>([]);
 
   const refresh = useCallback(async () => {
@@ -56,10 +59,24 @@ export default function Home() {
 
         <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 12 }}>
           {decks.length === 0 ? (
-            <View style={{ paddingVertical: 24 }}>
-              <Text style={{ color: theme.textMuted, fontStyle: 'italic', textAlign: 'center' }}>
-                No decks yet. Tap + to add a card.
+            <View style={{ paddingVertical: 24, alignItems: 'center' }}>
+              <Text style={{ color: theme.textMuted, fontStyle: 'italic', textAlign: 'center', marginBottom: 16 }}>
+                No decks yet.
               </Text>
+              <Pressable
+                onPress={() => {
+                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                  router.push('/deck/new' as AnyHref);
+                }}
+                style={{
+                  backgroundColor: theme.accent,
+                  paddingVertical: 12,
+                  paddingHorizontal: 22,
+                  borderRadius: 12,
+                }}
+              >
+                <Text style={{ color: theme.bg, fontWeight: '600', fontSize: 14 }}>Create your first deck</Text>
+              </Pressable>
             </View>
           ) : (
             decks.map((d) => <DeckRow key={d.id} {...d} />)

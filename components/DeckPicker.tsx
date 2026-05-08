@@ -1,9 +1,11 @@
 import { useState, useCallback, useEffect } from 'react';
 import { View, Text, Pressable, ScrollView } from 'react-native';
 import { ChevronRight, ChevronDown } from 'lucide-react-native';
+import { useRouter } from 'expo-router';
 import { useTheme } from '@/hooks/useTheme';
 import { listDecks } from '@/db/queries';
 import * as Haptics from 'expo-haptics';
+import { AnyHref } from '@/lib/router';
 
 interface Deck {
   id: string;
@@ -18,6 +20,7 @@ interface Props {
 
 export function DeckPicker({ selectedId, onSelect }: Props) {
   const { theme } = useTheme();
+  const router = useRouter();
   const [open, setOpen] = useState(false);
   const [decks, setDecks] = useState<Deck[]>([]);
   const [selected, setSelected] = useState<Deck | null>(null);
@@ -98,9 +101,16 @@ export function DeckPicker({ selectedId, onSelect }: Props) {
             </Pressable>
           ))}
           {decks.length === 0 && (
-            <Text style={{ fontSize: 12, color: theme.textMuted, fontStyle: 'italic', padding: 10 }}>
-              No decks. Create one first.
-            </Text>
+            <Pressable
+              onPress={() => {
+                Haptics.selectionAsync();
+                setOpen(false);
+                router.push('/deck/new' as AnyHref);
+              }}
+              style={{ padding: 10 }}
+            >
+              <Text style={{ fontSize: 13, color: theme.accent, fontWeight: '500' }}>+ Create new deck</Text>
+            </Pressable>
           )}
         </ScrollView>
       )}
