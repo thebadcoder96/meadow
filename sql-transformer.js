@@ -3,7 +3,7 @@
  *
  * Metro's babelTransformerPath hook lets us intercept files before they are
  * parsed as JavaScript. For .sql files we replace the raw SQL source with a
- * tiny JS module that exports the SQL as a string literal. This means that:
+ * tiny ESM module that exports the SQL as a string. This means that:
  *
  *   import m0000 from './0000_lowly_wonder_man.sql'
  *
@@ -13,27 +13,32 @@
  *
  * All other file types are passed through to the upstream metro-babel-transformer
  * unchanged.
+ *
+ * Why ESM export default (not module.exports):
+ *   Hermes / Expo SDK 54 run in a stricter ESM-leaning module system.
+ *   CJS module.exports = `...` gets transpiled in a way that injects a
+ *   require() call at runtime, where it doesn't exist, causing:
+ *     ReferenceError: Property 'require' doesn't exist
+ *   Using "export default" lets Metro/Babel handle interop correctly.
+ *
+ * Why JSON.stringify instead of a template literal:
+ *   JSON.stringify safely escapes backticks, embedded newlines, Unicode, and
+ *   any other characters that would break manual escaping.
  */
 
 const upstreamTransformer = require('metro-babel-transformer');
-const path = require('path');
 
-exports.transform = function (params) {
-  const { filename, src } = params;
+module.exports.transform = function transform(props) {
+  const { filename, src } = props;
 
-  if (path.extname(filename) === '.sql') {
-    // Escape characters that would break a JS template literal.
-    const escaped = src
-      .replace(/\\/g, '\\\\')
-      .replace(/`/g, '\\`')
-      .replace(/\$\{/g, '\\${');
-
-    // Emit a CJS module whose default export is the raw SQL string.
-    // metro-babel-transformer will parse this as JS and produce a valid AST.
-    const jsSrc = `module.exports = \`${escaped}\`;`;
-
-    return upstreamTransformer.transform({ ...params, src: jsSrc });
+  if (filename.endsWith('.sql')) {
+    // Convert SQL to an ESM module exporting the SQL string.
+    // JSON.stringify handles all escaping (backticks, newlines, quotes, etc.).
+    const transformedSrc = `export default ${JSON.stringify(src)};`;
+    return upstreamTransformer.transform({ ...props, src: transformedSrc });
   }
 
-  return upstreamTransformer.transform(params);
+  // Pass all non-SQL files through unchanged, spreading props so any new
+  // Metro options added in future SDK versions propagate automatically.
+  return upstreamTransformer.transform(props);
 };
