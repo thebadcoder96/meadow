@@ -1,3 +1,4 @@
+import * as Crypto from 'expo-crypto';
 import { eq, sql, asc, desc, and, lte } from 'drizzle-orm';
 import { db } from './client';
 import {
@@ -27,7 +28,7 @@ export async function listDecks(): Promise<Array<Deck & { dueCount: number; newC
 export async function createDeck(
   input: Omit<NewDeck, 'id' | 'createdAt' | 'updatedAt'>,
 ): Promise<string> {
-  const id = crypto.randomUUID();
+  const id = Crypto.randomUUID();
   const now = Date.now();
   await db.insert(decks).values({ ...input, id, createdAt: now, updatedAt: now });
   return id;
@@ -55,7 +56,7 @@ export async function createCard(
     | 'state'
   >,
 ): Promise<string> {
-  const id = crypto.randomUUID();
+  const id = Crypto.randomUUID();
   const now = Date.now();
   await db.insert(cards).values({
     ...input,
@@ -125,7 +126,7 @@ export async function updateCardSchedule(
 }
 
 export async function appendReview(input: Omit<NewReview, 'id'>): Promise<void> {
-  const id = crypto.randomUUID();
+  const id = Crypto.randomUUID();
   await db.insert(reviews).values({ ...input, id });
 }
 
