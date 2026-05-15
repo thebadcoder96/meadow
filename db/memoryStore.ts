@@ -1,0 +1,201 @@
+import * as Crypto from 'expo-crypto';
+import type { Card, Deck, NewCard, NewDeck, NewReview, Review } from './schema';
+
+const decks = new Map<string, Deck>();
+const cards = new Map<string, Card>();
+const reviews = new Map<string, Review>();
+const settings = new Map<string, string>();
+
+export function readMemorySetting(key: string): string | undefined {
+  return settings.get(key);
+}
+
+export function writeMemorySetting(key: string, value: string) {
+  settings.set(key, value);
+}
+
+export function listMemoryDecks(): (Deck & { dueCount: number; newCount: number; lastReviewedAt: number | null })[] {
+  const now = Date.now();
+  return [...decks.values()]
+    .sort(
+      (a, b) =>
+        a.sortIndex - b.sortIndex ||
+        b.updatedAt - a.updatedAt ||
+        b.createdAt - a.createdAt,
+    )
+    .map((deck) => {
+      const deckCards = [...cards.values()].filter((card) => card.deckId === deck.id);
+      let lastReviewedAt: number | null = null;
+      for (const card of deckCards) {
+        if (card.lastReview != null && (lastReviewedAt == null || card.lastReview > lastReviewedAt)) {
+          lastReviewedAt = card.lastReview;
+        }
+      }
+      return {
+        ...deck,
+        dueCount: deckCards.filter((card) => Number(card.due) <= now && Number(card.state) !== 0).length,
+        newCount: deckCards.filter((card) => Number(card.state) === 0).length,
+        lastReviewedAt,
+      };
+    });
+}
+
+export function createMemoryDeck(input: Omit<NewDeck, 'id' | 'createdAt' | 'updatedAt' | 'sortIndex'>): string {
+  const id = Crypto.randomUUID();
+  const now = Date.now();
+  let nextSortIndex = 0;
+  for (const deck of decks.values()) {
+    if (deck.sortIndex < nextSortIndex) nextSortIndex = deck.sortIndex;
+  }
+  if (decks.size > 0) nextSortIndex -= 1;
+  decks.set(id, {
+    id,
+    name: input.name,
+    description: input.description ?? null,
+    color: input.color,
+    emoji: input.emoji ?? null,
+    parentId: input.parentId ?? null,
+    ankiDeckId: input.ankiDeckId ?? null,
+    nbmeTimerSeconds: input.nbmeTimerSeconds ?? null,
+    sortIndex: nextSortIndex,
+    createdAt: now,
+    updatedAt: now,
+  });
+  return id;
+}
+
+export function reorderMemoryDecks(orderedDeckIds: string[]): void {
+  const now = Date.now();
+  for (let i = 0; i < orderedDeckIds.length; i += 1) {
+    const id = orderedDeckIds[i]!;
+    const deck = decks.get(id);
+    if (deck) decks.set(id, { ...deck, sortIndex: i, updatedAt: now });
+  }
+}
+
+export function getMemoryDeck(id: string): Deck | undefined {
+  return decks.get(id);
+}
+
+export function deleteMemoryDeck(id: string) {
+  decks.delete(id);
+  for (const card of cards.values()) {
+    if (card.deckId !== id) continue;
+    cards.delete(card.id);
+    for (const review of reviews.values()) {
+      if (review.cardId === card.id) reviews.delete(review.id);
+    }
+  }
+}
+
+export function createMemoryCard(
+  input: Omit<
+    NewCard,
+    | 'id'
+    | 'createdAt'
+    | 'updatedAt'
+    | 'due'
+    | 'stability'
+    | 'difficulty'
+    | 'elapsedDays'
+    | 'scheduledDays'
+    | 'reps'
+    | 'lapses'
+    | 'learningSteps'
+    | 'state'
+  >,
+): string {
+  const id = Crypto.randomUUID();
+  const now = Date.now();
+  cards.set(id, {
+    id,
+    deckId: input.deckId,
+    type: input.type,
+    front: input.front ?? null,
+    back: input.back ?? null,
+    clozeText: input.clozeText ?? null,
+    clozeIndex: input.clozeIndex ?? null,
+    clozeExtra: input.clozeExtra ?? null,
+    stem: input.stem ?? null,
+    options: input.options ?? null,
+    correctIndex: input.correctIndex ?? null,
+    hint: input.hint ?? null,
+    explanation: input.explanation ?? null,
+    markedForReview: input.markedForReview ?? false,
+    topic: input.topic ?? null,
+    tags: input.tags ?? null,
+    source: input.source ?? null,
+    ankiNoteId: input.ankiNoteId ?? null,
+    due: now,
+    stability: 0,
+    difficulty: 0,
+    elapsedDays: 0,
+    scheduledDays: 0,
+    reps: 0,
+    lapses: 0,
+    learningSteps: 0,
+    state: 0,
+    lastReview: null,
+    createdAt: now,
+    updatedAt: now,
+  });
+  const deck = decks.get(input.deckId);
+  if (deck) decks.set(input.deckId, { ...deck, updatedAt: now });
+  return id;
+}
+
+export function listMemoryCardsInDeck(deckId: string): Card[] {
+  return [...cards.values()]
+    .filter((card) => card.deckId === deckId)
+    .sort((a, b) => a.createdAt - b.createdAt);
+}
+
+export function getMemoryCardsForDeck(deckId: string, limit = 200): Card[] {
+  return listMemoryCardsInDeck(deckId).slice(0, limit);
+}
+
+export function getMemoryDueCardsForDeck(deckId: string, limit = 100): Card[] {
+  const now = Date.now();
+  return listMemoryCardsInDeck(deckId)
+    .filter((card) => card.due <= now)
+    .sort((a, b) => a.due - b.due)
+    .slice(0, limit);
+}
+
+export function getAllMemoryDueCards(limit = 200): Card[] {
+  const now = Date.now();
+  return [...cards.values()]
+    .filter((card) => card.due <= now)
+    .sort((a, b) => a.due - b.due)
+    .slice(0, limit);
+}
+
+export function updateMemoryCardSchedule(cardId: string, patch: Partial<Card>) {
+  const current = cards.get(cardId);
+  if (!current) return;
+  cards.set(cardId, { ...current, ...patch, updatedAt: Date.now() });
+}
+
+export function appendMemoryReview(input: Omit<NewReview, 'id'>) {
+  const id = Crypto.randomUUID();
+  reviews.set(id, {
+    id,
+    cardId: input.cardId,
+    rating: input.rating,
+    reviewedAt: input.reviewedAt,
+    duration: input.duration ?? null,
+    timedSeconds: input.timedSeconds ?? null,
+    selectedIndex: input.selectedIndex ?? null,
+    wasMarked: input.wasMarked ?? false,
+    missReason: input.missReason ?? null,
+    spokenAnswer: input.spokenAnswer ?? null,
+    matchScore: input.matchScore ?? null,
+  });
+}
+
+export function getMemoryStuckCards(deckId: string, threshold = 3): Card[] {
+  return listMemoryCardsInDeck(deckId)
+    .filter((card) => card.lapses >= threshold)
+    .sort((a, b) => b.lapses - a.lapses)
+    .slice(0, 5);
+}

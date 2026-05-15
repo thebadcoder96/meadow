@@ -77,7 +77,16 @@ CREATE TABLE \`settings\` (
 
 const m0001 = `ALTER TABLE \`cards\` ADD \`learning_steps\` integer DEFAULT 0 NOT NULL;`;
 
+const m0002 = `ALTER TABLE \`decks\` ADD \`sort_index\` integer DEFAULT 0 NOT NULL;
+--> statement-breakpoint
+UPDATE \`decks\` SET \`sort_index\` = (
+  SELECT COUNT(*) FROM \`decks\` AS d2
+  WHERE d2.updated_at > \`decks\`.updated_at
+     OR (d2.updated_at = \`decks\`.updated_at AND d2.created_at > \`decks\`.created_at)
+     OR (d2.updated_at = \`decks\`.updated_at AND d2.created_at = \`decks\`.created_at AND d2.id > \`decks\`.id)
+);`;
+
 export default {
   journal,
-  migrations: { m0000, m0001 },
+  migrations: { m0000, m0001, m0002 },
 };

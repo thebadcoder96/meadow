@@ -9,6 +9,7 @@ export const decks = sqliteTable('decks', {
   parentId: text('parent_id'),
   ankiDeckId: integer('anki_deck_id'),
   nbmeTimerSeconds: integer('nbme_timer_seconds'),
+  sortIndex: integer('sort_index').notNull().default(0),
   createdAt: integer('created_at').notNull(),
   updatedAt: integer('updated_at').notNull(),
 });
