@@ -7,7 +7,7 @@ import { ChevronLeft, FileUp, FolderPlus } from 'lucide-react-native';
 import { useTheme } from '@/hooks/useTheme';
 import { Breadcrumb } from '@/components/home/Breadcrumb';
 import { LibraryList, type LibraryItem } from '@/components/home/LibraryList';
-import { RowActionMenu } from '@/components/library/RowActionMenu';
+import { RowActionSheet } from '@/components/library/RowActionSheet';
 import { MoveToSheet } from '@/components/library/MoveToSheet';
 import { BotanicalMotif } from '@/components/home/BotanicalMotif';
 import { listChildren, getDeckPath, deleteDeck } from '@/db/queries';
@@ -127,9 +127,12 @@ export default function FolderScreen() {
           ListEmptyComponent={renderEmpty()}
         />
       </View>
-      <RowActionMenu
+      <RowActionSheet
         visible={!!actionTarget}
-        title={actionTarget?.name ?? ''}
+        kind={actionTarget?.kind ?? 'deck'}
+        name={actionTarget?.name ?? ''}
+        color={actionTarget?.color ?? '#55785D'}
+        emoji={actionTarget?.emoji ?? null}
         actions={actions}
         onClose={() => setActionTarget(null)}
       />
