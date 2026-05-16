@@ -1,21 +1,21 @@
 import { useEffect, useState } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { NewFolderOverlay } from '@/components/library/NewFolderOverlay';
-import { getDeck } from '@/db/queries';
+import { getDeckPath } from '@/db/queries';
 
 export default function NewFolderRoute() {
   const { parentId } = useLocalSearchParams<{ parentId?: string }>();
   const router = useRouter();
-  const [parentName, setParentName] = useState('Library');
+  const [parentPath, setParentPath] = useState<string[]>(['Library']);
 
   useEffect(() => {
     if (!parentId) {
-      setParentName('Library');
+      setParentPath(['Library']);
       return;
     }
     (async () => {
-      const deck = await getDeck(parentId);
-      if (deck) setParentName(deck.name);
+      const chain = await getDeckPath(parentId);
+      setParentPath(['Library', ...chain.map((c) => c.name)]);
     })();
   }, [parentId]);
 
@@ -23,7 +23,7 @@ export default function NewFolderRoute() {
     <NewFolderOverlay
       visible
       parentId={parentId ?? null}
-      parentName={parentName}
+      parentPath={parentPath}
       onClose={() => router.back()}
     />
   );

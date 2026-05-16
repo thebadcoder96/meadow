@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import { View, Text, Pressable, ScrollView, ActivityIndicator } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { ChevronRight, X, Library } from 'lucide-react-native';
+import { ChevronRight, Library } from 'lucide-react-native';
 import * as Haptics from 'expo-haptics';
 import { useTheme } from '@/hooks/useTheme';
 import { listChildren, moveDeck, getDeckPath } from '@/db/queries';
+import { CenteredOverlay } from './CenteredOverlay';
 import { FolderShape } from './FolderShape';
+import { CornerVine } from './CornerVine';
 
 interface FolderRow {
   id: string;
@@ -15,19 +16,17 @@ interface FolderRow {
 }
 
 interface Props {
-  /** When provided, the sheet performs the actual moveDeck. Omit for picker-only (e.g., import target). */
+  visible?: boolean;
   movingDeckId?: string;
-  /** Folder ids that would create a cycle — disabled in the picker. */
   excludeIds?: string[];
   initialParentId: string | null;
-  /** Custom label for the bottom action button. Defaults to "Move here". */
   confirmLabel?: string;
   onClose: () => void;
-  /** Receives the selected parent id (null = root). For move-mode, called after the DB write succeeds. */
   onSelect: (parentId: string | null) => void;
 }
 
 export function MoveToSheet({
+  visible = true,
   movingDeckId,
   excludeIds = [],
   initialParentId,
@@ -45,7 +44,11 @@ export function MoveToSheet({
   const load = useCallback(async (parentId: string | null) => {
     setLoading(true);
     const rows = await listChildren(parentId);
-    setFolders(rows.filter((r) => r.kind === 'folder').map((r) => ({ id: r.id, name: r.name, color: r.color, childCount: r.childCount })));
+    setFolders(
+      rows
+        .filter((r) => r.kind === 'folder')
+        .map((r) => ({ id: r.id, name: r.name, color: r.color, childCount: r.childCount })),
+    );
     if (parentId == null) {
       setPath([{ id: null, name: 'Library' }]);
     } else {
@@ -85,107 +88,137 @@ export function MoveToSheet({
   };
 
   const disabledSet = new Set([...(movingDeckId ? [movingDeckId] : []), ...excludeIds]);
-  const buttonLabel = confirmLabel ?? `Move here (${path[path.length - 1]?.name ?? 'Library'})`;
+  const here = path[path.length - 1]?.name ?? 'Library';
+  const buttonLabel = confirmLabel ?? `Move here (${here})`;
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: theme.bg }}>
-      <View style={{ flex: 1, paddingHorizontal: 18, paddingTop: 10, paddingBottom: 14 }}>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-          <Pressable onPress={onClose} style={{ width: 38, height: 38, borderRadius: 13, backgroundColor: theme.surfaceElevated, alignItems: 'center', justifyContent: 'center' }}>
-            <X size={22} color={theme.text} strokeWidth={1.8} />
-          </Pressable>
-          <Text style={{ fontFamily: theme.fonts.serifSemiBold, fontSize: 16, color: theme.text }}>
-            {movingDeckId ? 'Move to…' : 'Pick a folder'}
-          </Text>
-          <View style={{ width: 38 }} />
-        </View>
-
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginBottom: 10 }}>
+    <CenteredOverlay
+      visible={visible}
+      onDismiss={onClose}
+      cardStyle={{ maxWidth: 380, maxHeight: '78%', paddingHorizontal: 0, paddingVertical: 0 }}
+    >
+      <View style={{ paddingHorizontal: 18, paddingTop: 18, paddingBottom: 12 }}>
+        <Text
+          style={{
+            fontSize: 10,
+            textTransform: 'uppercase',
+            letterSpacing: 1.2,
+            color: theme.textMuted,
+            fontWeight: '700',
+            marginBottom: 6,
+          }}
+        >
+          {movingDeckId ? 'Move to…' : 'Pick a folder'}
+        </Text>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' }}>
           {path.map((crumb, idx) => {
             const isLast = idx === path.length - 1;
             return (
               <View key={crumb.id ?? 'root'} style={{ flexDirection: 'row', alignItems: 'center' }}>
                 <Pressable onPress={() => !isLast && popTo(crumb.id)}>
-                  <Text style={{ fontSize: 12, fontWeight: '700', color: isLast ? theme.text : theme.accent, textTransform: 'uppercase', letterSpacing: 0.5 }}>
+                  <Text
+                    style={{
+                      fontFamily: theme.fonts.serifSemiBold,
+                      fontSize: isLast ? 20 : 14,
+                      color: isLast ? theme.text : theme.accent,
+                      fontWeight: isLast ? '600' : '700',
+                    }}
+                  >
                     {crumb.name}
                   </Text>
                 </Pressable>
-                {!isLast && <ChevronRight size={11} color={theme.textTertiary} style={{ marginHorizontal: 4 }} />}
+                {!isLast && (
+                  <ChevronRight size={12} color={theme.textTertiary} style={{ marginHorizontal: 4 }} />
+                )}
               </View>
             );
           })}
         </View>
+      </View>
 
-        {loading ? (
-          <View style={{ paddingVertical: 30, alignItems: 'center' }}>
-            <ActivityIndicator color={theme.accent} />
-          </View>
-        ) : (
-          <ScrollView style={{ flex: 1 }}>
-            {folders.length === 0 && (
-              <Text style={{ color: theme.textMuted, fontSize: 13, textAlign: 'center', paddingVertical: 24 }}>
+      <View style={{ borderTopWidth: 1, borderTopColor: theme.border }} />
+
+      {loading ? (
+        <View style={{ paddingVertical: 40, alignItems: 'center' }}>
+          <ActivityIndicator color={theme.accent} />
+        </View>
+      ) : (
+        <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 18, paddingTop: 8, paddingBottom: 8 }}>
+          {folders.length === 0 && (
+            <View style={{ paddingVertical: 28, alignItems: 'center' }}>
+              <Library size={32} color={theme.textTertiary} strokeWidth={1.4} />
+              <Text style={{ color: theme.textMuted, fontSize: 13, textAlign: 'center', marginTop: 8 }}>
                 No subfolders here.
               </Text>
-            )}
-            {folders.map((f) => {
-              const disabled = disabledSet.has(f.id);
-              return (
-                <Pressable
-                  key={f.id}
-                  onPress={() => !disabled && enterFolder(f.id)}
-                  disabled={disabled}
-                  style={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    gap: 14,
-                    paddingVertical: 13,
-                    borderBottomWidth: 1,
-                    borderBottomColor: theme.border,
-                    opacity: disabled ? 0.4 : 1,
-                  }}
-                >
-                  <FolderShape color={f.color} size={36} />
-                  <View style={{ flex: 1 }}>
-                    <Text style={{ fontFamily: theme.fonts.serifMedium, fontSize: 16, color: theme.text }} numberOfLines={1}>
-                      {f.name}
+            </View>
+          )}
+          {folders.map((f, idx) => {
+            const disabled = disabledSet.has(f.id);
+            const isLast = idx === folders.length - 1;
+            return (
+              <Pressable
+                key={f.id}
+                onPress={() => !disabled && enterFolder(f.id)}
+                disabled={disabled}
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 14,
+                  paddingVertical: 12,
+                  borderBottomWidth: isLast ? 0 : 1,
+                  borderBottomColor: theme.border,
+                  opacity: disabled ? 0.4 : 1,
+                }}
+              >
+                <FolderShape color={f.color} size={34} />
+                <View style={{ flex: 1 }}>
+                  <Text
+                    style={{ fontFamily: theme.fonts.serifMedium, fontSize: 16, color: theme.text }}
+                    numberOfLines={1}
+                  >
+                    {f.name}
+                  </Text>
+                  {disabled ? (
+                    <Text style={{ fontSize: 11, color: theme.textTertiary, marginTop: 2 }}>
+                      would create a loop
                     </Text>
-                    {disabled ? (
-                      <Text style={{ fontSize: 11, color: theme.textTertiary, marginTop: 2 }}>
-                        (would create a loop)
+                  ) : (
+                    f.childCount > 0 && (
+                      <Text style={{ fontSize: 11.5, color: theme.textMuted, marginTop: 2 }}>
+                        {f.childCount} {f.childCount === 1 ? 'item' : 'items'}
                       </Text>
-                    ) : (
-                      f.childCount > 0 && (
-                        <Text style={{ fontSize: 11.5, color: theme.textMuted, marginTop: 2 }}>
-                          {f.childCount} {f.childCount === 1 ? 'item' : 'items'}
-                        </Text>
-                      )
-                    )}
-                  </View>
-                  <ChevronRight size={15} color={theme.textTertiary} />
-                </Pressable>
-              );
-            })}
-          </ScrollView>
-        )}
+                    )
+                  )}
+                </View>
+                <ChevronRight size={15} color={theme.textTertiary} />
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+      )}
 
+      <View style={{ borderTopWidth: 1, borderTopColor: theme.border, padding: 14, gap: 8, flexDirection: 'row' }}>
+        <Pressable
+          onPress={onClose}
+          style={{ flex: 1, backgroundColor: theme.surfaceElevated, borderRadius: 12, paddingVertical: 12, alignItems: 'center' }}
+        >
+          <Text style={{ color: theme.textMuted, fontWeight: '700', fontSize: 14 }}>Cancel</Text>
+        </Pressable>
         <Pressable
           onPress={confirm}
           disabled={busy}
-          style={{
-            backgroundColor: theme.accent,
-            borderRadius: 14,
-            paddingVertical: 14,
-            alignItems: 'center',
-            marginTop: 12,
-          }}
+          style={{ flex: 1.4, backgroundColor: theme.accent, borderRadius: 12, paddingVertical: 12, alignItems: 'center' }}
         >
           {busy ? (
             <ActivityIndicator color={theme.bg} />
           ) : (
-            <Text style={{ color: theme.bg, fontSize: 14, fontWeight: '700' }}>{buttonLabel}</Text>
+            <Text style={{ color: theme.bg, fontWeight: '700', fontSize: 14 }} numberOfLines={1}>
+              {buttonLabel}
+            </Text>
           )}
         </Pressable>
       </View>
-    </SafeAreaView>
+      <CornerVine motif="cornerVineB" placement="topLeft" size={56} opacity={0.14} />
+    </CenteredOverlay>
   );
 }

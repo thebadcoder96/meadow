@@ -1,4 +1,4 @@
-import { Modal, Pressable, Keyboard, TouchableWithoutFeedback, View } from 'react-native';
+import { Modal, Pressable, Keyboard, TouchableWithoutFeedback, View, type ViewStyle } from 'react-native';
 import { useTheme } from '@/hooks/useTheme';
 
 interface Props {
@@ -6,6 +6,7 @@ interface Props {
   onDismiss: () => void;
   children: React.ReactNode;
   dismissOnBackdropPress?: boolean;
+  cardStyle?: ViewStyle;
 }
 
 export function CenteredOverlay({
@@ -13,6 +14,7 @@ export function CenteredOverlay({
   onDismiss,
   children,
   dismissOnBackdropPress = true,
+  cardStyle,
 }: Props) {
   const { theme } = useTheme();
   return (
@@ -32,22 +34,25 @@ export function CenteredOverlay({
       >
         <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
           <View
-            style={{
-              backgroundColor: theme.bg,
-              borderWidth: 1,
-              borderColor: theme.border,
-              borderRadius: 22,
-              paddingHorizontal: 18,
-              paddingVertical: 22,
-              width: '100%',
-              maxWidth: 360,
-              shadowColor: '#211A13',
-              shadowOpacity: 0.3,
-              shadowRadius: 30,
-              shadowOffset: { width: 0, height: 24 },
-              elevation: 14,
-              overflow: 'hidden',
-            }}
+            style={[
+              {
+                backgroundColor: theme.bg,
+                borderWidth: 1,
+                borderColor: theme.border,
+                borderRadius: 22,
+                paddingHorizontal: 18,
+                paddingVertical: 22,
+                width: '100%',
+                maxWidth: 360,
+                shadowColor: '#211A13',
+                shadowOpacity: 0.3,
+                shadowRadius: 30,
+                shadowOffset: { width: 0, height: 24 },
+                elevation: 14,
+                overflow: 'hidden',
+              },
+              cardStyle,
+            ]}
           >
             {children}
           </View>

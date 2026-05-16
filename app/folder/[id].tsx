@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { View, Text, Pressable, Modal } from 'react-native';
+import { View, Text, Pressable } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
@@ -82,23 +82,14 @@ export default function FolderScreen() {
         <Text style={{ fontFamily: theme.fonts.serifSemiBold, fontSize: 30, lineHeight: 32, color: theme.text, flex: 1, marginRight: 12 }} numberOfLines={2}>
           {folderName}
         </Text>
-        <View style={{ flexDirection: 'row', gap: 8 }}>
-          <Pressable
-            onPress={openImport}
-            accessibilityLabel="Import deck"
-            style={{ width: 38, height: 38, borderRadius: 13, backgroundColor: theme.accent, alignItems: 'center', justifyContent: 'center' }}
-          >
-            <FileUp size={16} color={theme.bg} strokeWidth={2} />
-          </Pressable>
-          <Pressable
-            onPress={openNewFolder}
-            accessibilityLabel="Create folder"
-            style={{ backgroundColor: theme.accentSoft, minHeight: 38, borderRadius: 13, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 5 }}
-          >
-            <FolderPlus size={14} color={theme.accent} strokeWidth={2} />
-            <Text style={{ color: theme.accent, fontSize: 13, fontWeight: '700' }}>New folder</Text>
-          </Pressable>
-        </View>
+        <Pressable
+          onPress={openNewFolder}
+          accessibilityLabel="Create folder"
+          style={{ backgroundColor: theme.accentSoft, minHeight: 38, borderRadius: 13, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 5 }}
+        >
+          <FolderPlus size={14} color={theme.accent} strokeWidth={2} />
+          <Text style={{ color: theme.accent, fontSize: 13, fontWeight: '700' }}>New folder</Text>
+        </Pressable>
       </View>
     </View>
   );
@@ -155,22 +146,36 @@ export default function FolderScreen() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: theme.bg }}>
       <View style={{ flex: 1, paddingHorizontal: 20, paddingBottom: 14, overflow: 'hidden' }}>
-        <Pressable
-          onPress={() => router.back()}
-          accessibilityLabel="Back"
-          style={{
-            width: 34,
-            height: 34,
-            borderRadius: 10,
-            backgroundColor: theme.surfaceElevated,
-            alignItems: 'center',
-            justifyContent: 'center',
-            marginTop: 4,
-            marginBottom: 8,
-          }}
-        >
-          <ChevronLeft size={20} color={theme.text} strokeWidth={1.8} />
-        </Pressable>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 4, marginBottom: 8 }}>
+          <Pressable
+            onPress={() => router.back()}
+            accessibilityLabel="Back"
+            style={{
+              width: 34,
+              height: 34,
+              borderRadius: 10,
+              backgroundColor: theme.surfaceElevated,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <ChevronLeft size={20} color={theme.text} strokeWidth={1.8} />
+          </Pressable>
+          <Pressable
+            onPress={openImport}
+            accessibilityLabel="Import deck"
+            style={{
+              width: 34,
+              height: 34,
+              borderRadius: 10,
+              backgroundColor: theme.accent,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <FileUp size={16} color={theme.bg} strokeWidth={2} />
+          </Pressable>
+        </View>
         <LibraryList
           parentId={id ?? null}
           items={items}
@@ -190,20 +195,19 @@ export default function FolderScreen() {
         actions={actions}
         onClose={() => setActionTarget(null)}
       />
-      <Modal visible={!!moveTarget} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setMoveTarget(null)}>
-        {moveTarget && (
-          <MoveToSheet
-            movingDeckId={moveTarget.id}
-            excludeIds={[]}
-            initialParentId={id ?? null}
-            onClose={() => setMoveTarget(null)}
-            onSelect={() => {
-              setMoveTarget(null);
-              refresh();
-            }}
-          />
-        )}
-      </Modal>
+      {moveTarget && (
+        <MoveToSheet
+          visible
+          movingDeckId={moveTarget.id}
+          excludeIds={[]}
+          initialParentId={id ?? null}
+          onClose={() => setMoveTarget(null)}
+          onSelect={() => {
+            setMoveTarget(null);
+            refresh();
+          }}
+        />
+      )}
       <ConfirmModal
         visible={!!deleteTarget}
         title={deleteTarget ? `Delete "${deleteTarget.name}"?` : ''}

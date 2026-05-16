@@ -218,14 +218,21 @@ export default function ImportDeck() {
         >
           <X size={20} color={theme.text} strokeWidth={1.8} />
         </Pressable>
-        <View style={{ alignItems: 'center' }}>
-          <Text style={{ fontFamily: theme.fonts.serifSemiBold, fontSize: 22, color: theme.text }}>Import</Text>
-          <Text style={{ fontSize: 11.5, color: theme.textMuted, marginTop: -2 }}>a deck</Text>
-        </View>
+        <Text style={{ fontFamily: theme.fonts.serifSemiBold, fontSize: 22, color: theme.text }}>Import</Text>
         <View style={{ width: 38 }} />
       </View>
 
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 28 }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
+      <ScrollView
+        style={{ flex: 1 }}
+        contentContainerStyle={{
+          paddingBottom: 28,
+          flexGrow: 1,
+          justifyContent: !preview && !loadingFromUri ? 'center' : 'flex-start',
+        }}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+      >
         <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
         <View style={{ paddingHorizontal: 20, paddingTop: 18, position: 'relative', overflow: 'hidden' }}>
           {loadingFromUri && !preview ? (
@@ -421,8 +428,9 @@ export default function ImportDeck() {
         </TouchableWithoutFeedback>
       </ScrollView>
 
-      <Modal visible={moveSheetOpen} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setMoveSheetOpen(false)}>
+      {moveSheetOpen && (
         <MoveToSheet
+          visible
           initialParentId={targetParentId}
           confirmLabel="Use this folder"
           onClose={() => setMoveSheetOpen(false)}
@@ -431,7 +439,7 @@ export default function ImportDeck() {
             setMoveSheetOpen(false);
           }}
         />
-      </Modal>
+      )}
 
       <Modal visible={pasteOpen} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setPasteOpen(false)}>
         <SafeAreaView style={{ flex: 1, backgroundColor: theme.bg }}>

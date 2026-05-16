@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
-import { View, Text, Pressable, Modal } from 'react-native';
+import { View, Text, Pressable } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect, useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
@@ -216,20 +216,19 @@ export default function Home() {
         actions={actions}
         onClose={() => setActionTarget(null)}
       />
-      <Modal visible={!!moveTarget} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setMoveTarget(null)}>
-        {moveTarget && (
-          <MoveToSheet
-            movingDeckId={moveTarget.id}
-            excludeIds={[]}
-            initialParentId={null}
-            onClose={() => setMoveTarget(null)}
-            onSelect={() => {
-              setMoveTarget(null);
-              refresh();
-            }}
-          />
-        )}
-      </Modal>
+      {moveTarget && (
+        <MoveToSheet
+          visible
+          movingDeckId={moveTarget.id}
+          excludeIds={[]}
+          initialParentId={null}
+          onClose={() => setMoveTarget(null)}
+          onSelect={() => {
+            setMoveTarget(null);
+            refresh();
+          }}
+        />
+      )}
       <ConfirmModal
         visible={!!deleteTarget}
         title={deleteTarget ? `Delete "${deleteTarget.name}"?` : ''}

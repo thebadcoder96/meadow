@@ -10,12 +10,12 @@ import { CornerVine } from './CornerVine';
 interface Props {
   visible: boolean;
   parentId: string | null;
-  parentName: string;
+  parentPath: string[];
   onClose: () => void;
   onCreated?: () => void;
 }
 
-export function NewFolderOverlay({ visible, parentId, parentName, onClose, onCreated }: Props) {
+export function NewFolderOverlay({ visible, parentId, parentPath, onClose, onCreated }: Props) {
   const { theme } = useTheme();
   const [name, setName] = useState('');
   const [color, setColor] = useState(DECK_COLORS[0]!);
@@ -42,7 +42,11 @@ export function NewFolderOverlay({ visible, parentId, parentName, onClose, onCre
         New folder
       </Text>
       <Text style={{ fontSize: 13, color: theme.textMuted, marginBottom: 18 }}>
-        Lands inside <Text style={{ fontWeight: '700' }}>{parentName}</Text>.
+        Lands inside{' '}
+        <Text style={{ fontWeight: '700', color: theme.text }}>
+          {parentPath.join(' › ')}
+        </Text>
+        .
       </Text>
 
       <Text style={{ fontSize: 10, textTransform: 'uppercase', letterSpacing: 1.1, color: theme.textMuted, fontWeight: '700', marginBottom: 6 }}>
