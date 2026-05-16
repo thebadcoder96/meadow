@@ -31,7 +31,7 @@ function AppStack() {
           options={{ presentation: 'transparentModal', animation: 'fade', headerShown: false }}
         />
         <Stack.Screen name="folder/[id]" />
-        <Stack.Screen name="import/index" options={{ presentation: 'modal', headerShown: false }} />
+        <Stack.Screen name="import/index" options={{ headerShown: false }} />
         <Stack.Screen name="study/[deckId]" />
         <Stack.Screen name="settings/index" />
       </Stack>
