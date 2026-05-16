@@ -2,15 +2,49 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { useFonts } from '@expo-google-fonts/newsreader/useFonts';
+import { Newsreader_400Regular } from '@expo-google-fonts/newsreader/400Regular';
+import { Newsreader_400Regular_Italic } from '@expo-google-fonts/newsreader/400Regular_Italic';
+import { Newsreader_500Medium } from '@expo-google-fonts/newsreader/500Medium';
+import { Newsreader_600SemiBold } from '@expo-google-fonts/newsreader/600SemiBold';
+import { Newsreader_700Bold } from '@expo-google-fonts/newsreader/700Bold';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { ThemeProvider } from '@/components/ThemeProvider';
 import { runMigrations } from '@/db/client';
 import { useSettings } from '@/store/settings';
+import { useTheme } from '@/hooks/useTheme';
 import '../global.css';
+
+function AppStack() {
+  const { theme } = useTheme();
+  return (
+    <>
+      <StatusBar style={theme.id === 'midnight' ? 'light' : 'dark'} />
+      <Stack screenOptions={{ headerShown: false }}>
+        <Stack.Screen name="index" />
+        <Stack.Screen name="deck/new" options={{ presentation: 'modal', headerShown: false }} />
+        <Stack.Screen name="deck/[id]" />
+        <Stack.Screen name="card/new" options={{ presentation: 'modal', headerShown: false }} />
+        <Stack.Screen name="folder/new" options={{ presentation: 'modal', headerShown: false }} />
+        <Stack.Screen name="folder/[id]" />
+        <Stack.Screen name="import/index" options={{ presentation: 'modal', headerShown: false }} />
+        <Stack.Screen name="study/[deckId]" />
+        <Stack.Screen name="settings/index" />
+      </Stack>
+    </>
+  );
+}
 
 export default function RootLayout() {
   const [ready, setReady] = useState(false);
+  const [fontsLoaded] = useFonts({
+    Newsreader_400Regular,
+    Newsreader_400Regular_Italic,
+    Newsreader_500Medium,
+    Newsreader_600SemiBold,
+    Newsreader_700Bold,
+  });
 
   useEffect(() => {
     runMigrations()
@@ -18,14 +52,14 @@ export default function RootLayout() {
       .then(() => setReady(true))
       .catch((err) => {
         console.error('Migration/hydrate failed:', err);
-        setReady(true); // proceed anyway — better to render an empty UI than spin forever
+        setReady(true);
       });
   }, []);
 
-  if (!ready) {
+  if (!ready || !fontsLoaded) {
     return (
-      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FAF7F0' }}>
-        <ActivityIndicator color="#7A9A7E" />
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FDF8EE' }}>
+        <ActivityIndicator color="#55785D" />
       </View>
     );
   }
@@ -34,15 +68,7 @@ export default function RootLayout() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
         <ThemeProvider>
-          <StatusBar style="auto" />
-          <Stack screenOptions={{ headerShown: false }}>
-            <Stack.Screen name="index" />
-            <Stack.Screen name="deck/new" options={{ presentation: 'modal', headerShown: false }} />
-            <Stack.Screen name="deck/[id]" />
-            <Stack.Screen name="card/new" options={{ presentation: 'modal', headerShown: false }} />
-            <Stack.Screen name="study/[deckId]" />
-            <Stack.Screen name="settings/index" />
-          </Stack>
+          <AppStack />
         </ThemeProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
