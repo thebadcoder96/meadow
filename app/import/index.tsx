@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { FileUp, RefreshCw, X } from 'lucide-react-native';
+import { ChevronDown, FileUp, Folder, RefreshCw, X } from 'lucide-react-native';
 import * as DocumentPicker from 'expo-document-picker';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as Haptics from 'expo-haptics';
@@ -13,6 +13,8 @@ import { DeckIcon } from '@/components/DeckIcon';
 import type { AnyHref } from '@/lib/router';
 import { DECK_COLORS, DECK_ICONS, type DeckIconName, isDeckIconName } from '@/lib/deckPresets';
 import { cardPreviewText } from '@/lib/cardText';
+import { getDeckPath } from '@/db/queries';
+import { MoveToSheet } from '@/components/library/MoveToSheet';
 
 const sample = `{
   "version": 1,
@@ -75,7 +77,7 @@ type ImportPreview =
 export default function ImportDeck() {
   const { theme } = useTheme();
   const router = useRouter();
-  const { fileUri } = useLocalSearchParams<{ fileUri?: string }>();
+  const { fileUri, parentId: incomingParentId } = useLocalSearchParams<{ fileUri?: string; parentId?: string }>();
   const [text, setText] = useState('');
   const [preview, setPreview] = useState<ImportPreview | null>(null);
   const [previewName, setPreviewName] = useState<string | null>(null);
@@ -86,6 +88,20 @@ export default function ImportDeck() {
   const [importing, setImporting] = useState(false);
   const [loadingFromUri, setLoadingFromUri] = useState(false);
   const handledUriRef = useRef<string | null>(null);
+  const [targetParentId, setTargetParentId] = useState<string | null>(incomingParentId ?? null);
+  const [targetParentName, setTargetParentName] = useState<string>('Library');
+  const [moveSheetOpen, setMoveSheetOpen] = useState(false);
+
+  useEffect(() => {
+    if (!targetParentId) {
+      setTargetParentName('Library');
+      return;
+    }
+    (async () => {
+      const path = await getDeckPath(targetParentId);
+      setTargetParentName(path[path.length - 1]?.name ?? 'Library');
+    })();
+  }, [targetParentId]);
 
   const loadPreview = (next: ImportPreview, name: string | null) => {
     setPreview(next);
@@ -185,6 +201,7 @@ export default function ImportDeck() {
         name: deckName.trim() || preview.deckName,
         icon: deckIcon,
         color: deckColor,
+        parentId: targetParentId,
       };
       const result = preview.source === 'anki'
         ? await importAnkiPreview(preview, overrides)
@@ -249,6 +266,31 @@ export default function ImportDeck() {
               marginBottom: 12,
             }}
           />
+
+          <Text style={{ fontSize: 11, textTransform: 'uppercase', letterSpacing: 1.3, color: theme.textMuted, fontWeight: '700', marginBottom: 7 }}>
+            Folder
+          </Text>
+          <Pressable
+            onPress={() => setMoveSheetOpen(true)}
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 10,
+              backgroundColor: theme.surfaceElevated,
+              borderWidth: 1,
+              borderColor: theme.border,
+              borderRadius: 14,
+              paddingVertical: 12,
+              paddingHorizontal: 13,
+              marginBottom: 12,
+            }}
+          >
+            <Folder size={16} color={theme.accent} strokeWidth={2} />
+            <Text style={{ flex: 1, color: theme.text, fontSize: 14 }} numberOfLines={1}>
+              {targetParentName}
+            </Text>
+            <ChevronDown size={14} color={theme.textTertiary} />
+          </Pressable>
 
           <Text style={{ fontSize: 11, textTransform: 'uppercase', letterSpacing: 1.3, color: theme.textMuted, fontWeight: '700', marginBottom: 8 }}>
             Icon
@@ -469,6 +511,22 @@ export default function ImportDeck() {
           )}
         </ScrollView>
       </View>
+      <Modal
+        visible={moveSheetOpen}
+        animationType="slide"
+        presentationStyle="pageSheet"
+        onRequestClose={() => setMoveSheetOpen(false)}
+      >
+        <MoveToSheet
+          initialParentId={targetParentId}
+          confirmLabel="Use this folder"
+          onClose={() => setMoveSheetOpen(false)}
+          onSelect={(parentId) => {
+            setTargetParentId(parentId);
+            setMoveSheetOpen(false);
+          }}
+        />
+      </Modal>
     </SafeAreaView>
   );
 }
