@@ -1,4 +1,4 @@
-import { Modal, View, Pressable } from 'react-native';
+import { Modal, Pressable } from 'react-native';
 import { useTheme } from '@/hooks/useTheme';
 
 interface Props {
