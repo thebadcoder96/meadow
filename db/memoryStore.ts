@@ -78,14 +78,17 @@ export function listMemoryChildren(
     });
 }
 
-export function createMemoryDeck(input: Omit<NewDeck, 'id' | 'createdAt' | 'updatedAt' | 'sortIndex'>): string {
+export function createMemoryDeck(
+  input: Omit<NewDeck, 'id' | 'createdAt' | 'updatedAt' | 'sortIndex'> & { kind?: 'deck' | 'folder' },
+): string {
   const id = Crypto.randomUUID();
   const now = Date.now();
   let nextSortIndex = 0;
-  for (const deck of decks.values()) {
+  const siblings = [...decks.values()].filter((d) => (d.parentId ?? null) === (input.parentId ?? null));
+  for (const deck of siblings) {
     if (deck.sortIndex < nextSortIndex) nextSortIndex = deck.sortIndex;
   }
-  if (decks.size > 0) nextSortIndex -= 1;
+  if (siblings.length > 0) nextSortIndex -= 1;
   decks.set(id, {
     id,
     name: input.name,
@@ -96,11 +99,21 @@ export function createMemoryDeck(input: Omit<NewDeck, 'id' | 'createdAt' | 'upda
     ankiDeckId: input.ankiDeckId ?? null,
     nbmeTimerSeconds: input.nbmeTimerSeconds ?? null,
     sortIndex: nextSortIndex,
-    kind: 'deck',
+    kind: input.kind ?? 'deck',
     createdAt: now,
     updatedAt: now,
   });
   return id;
+}
+
+export function getMemoryDeckPath(id: string): { id: string; name: string }[] {
+  const path: { id: string; name: string }[] = [];
+  let current = decks.get(id);
+  while (current) {
+    path.unshift({ id: current.id, name: current.name });
+    current = current.parentId ? decks.get(current.parentId) : undefined;
+  }
+  return path;
 }
 
 export function reorderMemoryDecks(orderedDeckIds: string[]): void {
