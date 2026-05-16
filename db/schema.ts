@@ -10,6 +10,7 @@ export const decks = sqliteTable('decks', {
   ankiDeckId: integer('anki_deck_id'),
   nbmeTimerSeconds: integer('nbme_timer_seconds'),
   sortIndex: integer('sort_index').notNull().default(0),
+  kind: text('kind', { enum: ['deck', 'folder'] }).notNull().default('deck'),
   createdAt: integer('created_at').notNull(),
   updatedAt: integer('updated_at').notNull(),
 });

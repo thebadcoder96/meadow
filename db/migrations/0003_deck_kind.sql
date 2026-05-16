@@ -1,0 +1,1 @@
+ALTER TABLE `decks` ADD `kind` text DEFAULT 'deck' NOT NULL;

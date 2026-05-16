@@ -86,7 +86,9 @@ UPDATE \`decks\` SET \`sort_index\` = (
      OR (d2.updated_at = \`decks\`.updated_at AND d2.created_at = \`decks\`.created_at AND d2.id > \`decks\`.id)
 );`;
 
+const m0003 = `ALTER TABLE \`decks\` ADD \`kind\` text DEFAULT 'deck' NOT NULL;`;
+
 export default {
   journal,
-  migrations: { m0000, m0001, m0002 },
+  migrations: { m0000, m0001, m0002, m0003 },
 };

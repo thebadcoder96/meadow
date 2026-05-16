@@ -58,6 +58,7 @@ export function createMemoryDeck(input: Omit<NewDeck, 'id' | 'createdAt' | 'upda
     ankiDeckId: input.ankiDeckId ?? null,
     nbmeTimerSeconds: input.nbmeTimerSeconds ?? null,
     sortIndex: nextSortIndex,
+    kind: 'deck',
     createdAt: now,
     updatedAt: now,
   });
