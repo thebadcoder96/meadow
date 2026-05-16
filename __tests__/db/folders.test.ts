@@ -5,6 +5,7 @@ import {
   listMemoryChildren,
   listMemoryDueDecks,
   moveMemoryDeck,
+  reorderMemoryDecks,
   __resetMemoryForTests,
 } from '@/db/memoryStore';
 
@@ -81,6 +82,37 @@ describe('moveMemoryDeck', () => {
     moveMemoryDeck(child, null);
     const childAfter = [...listMemoryChildren(null)].find((d) => d.id === child);
     expect(childAfter).toBeDefined();
+  });
+});
+
+describe('createMemoryCard kind enforcement', () => {
+  beforeEach(() => __resetMemoryForTests());
+
+  test('throws when target deckId refers to a folder', () => {
+    const folder = createMemoryDeck({ name: 'F', color: '#000', kind: 'folder' });
+    expect(() =>
+      createMemoryCard({ deckId: folder, type: 'basic', front: 'q', back: 'a' }),
+    ).toThrow(/folder/i);
+  });
+});
+
+describe('reorderMemoryDecks scoped by parentId', () => {
+  beforeEach(() => __resetMemoryForTests());
+
+  test('only renumbers within the given parent scope', () => {
+    const week = createMemoryDeck({ name: 'Wk', color: '#000', kind: 'folder' });
+    const a = createMemoryDeck({ name: 'A', color: '#000', parentId: week });
+    const b = createMemoryDeck({ name: 'B', color: '#000', parentId: week });
+    const c = createMemoryDeck({ name: 'C', color: '#000', parentId: week });
+    const top = createMemoryDeck({ name: 'Top', color: '#000' });
+
+    reorderMemoryDecks([c, a, b], week);
+
+    const reordered = listMemoryChildren(week);
+    expect(reordered.map((d) => d.id)).toEqual([c, a, b]);
+
+    const topAfter = listMemoryChildren(null);
+    expect(topAfter.map((d) => d.id)).toContain(top);
   });
 });
 

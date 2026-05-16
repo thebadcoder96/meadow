@@ -177,12 +177,14 @@ export function getMemoryDeckPath(id: string): { id: string; name: string }[] {
   return path;
 }
 
-export function reorderMemoryDecks(orderedDeckIds: string[]): void {
+export function reorderMemoryDecks(orderedDeckIds: string[], parentId: string | null = null): void {
   const now = Date.now();
   for (let i = 0; i < orderedDeckIds.length; i += 1) {
     const id = orderedDeckIds[i]!;
     const deck = decks.get(id);
-    if (deck) decks.set(id, { ...deck, sortIndex: i, updatedAt: now });
+    if (deck && (deck.parentId ?? null) === parentId) {
+      decks.set(id, { ...deck, sortIndex: i, updatedAt: now });
+    }
   }
 }
 
@@ -218,6 +220,10 @@ export function createMemoryCard(
     | 'state'
   >,
 ): string {
+  const targetDeck = decks.get(input.deckId);
+  if (targetDeck && targetDeck.kind === 'folder') {
+    throw new Error('Cannot add a card to a folder.');
+  }
   const id = Crypto.randomUUID();
   const now = Date.now();
   cards.set(id, {
