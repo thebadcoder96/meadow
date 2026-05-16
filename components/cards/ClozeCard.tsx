@@ -1,78 +1,107 @@
-import { View, Text, Pressable } from 'react-native';
+import { View, Text, Pressable, ScrollView } from 'react-native';
 import { useTheme } from '@/hooks/useTheme';
 import { parseCloze } from '@/lib/cloze';
 import { ExplanationPanel } from '@/components/study/ExplanationPanel';
 import type { Card } from '@/db/schema';
-
-// Note: the plan originally sketched a reveal-flash animation using
-// useSharedValue + withTiming. We removed it because the persistent
-// theme.successSoft background on the revealed cloze already gives clear
-// visual differentiation, and keeping unused Reanimated shared values
-// triggers lint warnings without adding meaningful UX value.
+import { StudyStamp } from '@/components/study/StudyStamp';
 
 interface Props {
   card: Card;
   revealed: boolean;
+  stampIndex?: number;
+  stampSequenceSeed?: string;
   onReveal: () => void;
 }
 
-export function ClozeCard({ card, revealed, onReveal }: Props) {
+export function ClozeCard({ card, revealed, stampIndex, stampSequenceSeed, onReveal }: Props) {
   const { theme } = useTheme();
   const segments = parseCloze(card.clozeText ?? '', card.clozeIndex ?? 1);
 
   return (
-    <Pressable onPress={onReveal} style={{ flex: 1 }}>
-      <View style={{ paddingVertical: 16 }}>
-        <Text style={{ fontSize: 17, lineHeight: 29, color: theme.text }}>
-          {segments.map((seg, i) => {
-            if (seg.kind === 'text') return <Text key={i}>{seg.text}</Text>;
-            if (seg.kind === 'reveal')
-              return (
-                <Text key={i} style={{ fontWeight: '500' }}>
-                  {seg.text}
-                </Text>
-              );
-            // hidden segment
-            if (revealed) {
-              return (
-                <Text
-                  key={i}
-                  style={{
-                    backgroundColor: theme.successSoft,
-                    color: theme.text,
-                    fontWeight: '600',
-                    paddingHorizontal: 6,
-                  }}
-                >
-                  {seg.text}
-                </Text>
-              );
-            }
-            return (
-              <Text
-                key={i}
-                style={{
-                  backgroundColor: theme.successSoft,
-                  color: theme.accent,
-                  fontWeight: '600',
-                  letterSpacing: 1.5,
-                  paddingHorizontal: 10,
-                }}
-              >
-                {seg.hint ? seg.hint : ' · · · '}
-              </Text>
-            );
-          })}
-        </Text>
-      </View>
+    <View style={{ flex: 1 }}>
+      <Pressable onPress={onReveal} style={{ flex: 1 }}>
+        <View
+          style={{
+            flex: 1,
+            backgroundColor: theme.surface,
+            borderWidth: 1,
+            borderColor: theme.border,
+            borderRadius: 22,
+            overflow: 'hidden',
+            shadowColor: theme.text,
+            shadowOpacity: theme.id === 'midnight' ? 0 : 0.05,
+            shadowRadius: 18,
+            shadowOffset: { width: 0, height: 10 },
+            elevation: 1,
+          }}
+        >
+          <View style={{ position: 'absolute', right: 18, top: 8, zIndex: 0 }} pointerEvents="none">
+            <StudyStamp seed={`${card.id}-cloze`} sequenceIndex={stampIndex} sequenceSeed={stampSequenceSeed} size={136} opacity={0.13} />
+          </View>
+          <ScrollView
+            contentContainerStyle={{
+              flexGrow: 1,
+              justifyContent: 'center',
+              paddingHorizontal: 24,
+              paddingVertical: 30,
+            }}
+            showsVerticalScrollIndicator={false}
+          >
+            <Text style={{ fontFamily: theme.fonts.serif, fontSize: 25, lineHeight: 38, color: theme.text }}>
+              {segments.map((seg, i) => {
+                if (seg.kind === 'text') return <Text key={i}>{seg.text}</Text>;
+                if (seg.kind === 'reveal')
+                  return (
+                    <Text key={i} style={{ fontFamily: theme.fonts.serifMedium }}>
+                      {seg.text}
+                    </Text>
+                  );
+                if (revealed) {
+                  return (
+                    <Text
+                      key={i}
+                      style={{
+                        backgroundColor: theme.successSoft,
+                        color: theme.text,
+                        fontFamily: theme.fonts.serifSemiBold,
+                        paddingHorizontal: 6,
+                      }}
+                    >
+                      {seg.text}
+                    </Text>
+                  );
+                }
+                return (
+                  <Text
+                    key={i}
+                    style={{
+                      backgroundColor: theme.lavenderSoft,
+                      color: theme.lavender,
+                      fontFamily: theme.fonts.serifSemiBold,
+                      letterSpacing: 1.2,
+                      paddingHorizontal: 10,
+                    }}
+                  >
+                    {seg.hint ? seg.hint : '...'}
+                  </Text>
+                );
+              })}
+            </Text>
 
-      {revealed && card.clozeExtra && <ExplanationPanel label="Extra" source={card.clozeExtra} />}
+            {revealed && card.clozeExtra && (
+              <View style={{ marginTop: 22 }}>
+                <ExplanationPanel label="Extra" source={card.clozeExtra} />
+              </View>
+            )}
+          </ScrollView>
+        </View>
+      </Pressable>
 
       {!revealed && (
-        <Text style={{ color: theme.textMuted, fontStyle: 'italic', fontSize: 12, textAlign: 'center', marginTop: 24 }}>
-          ↑ Tap to reveal
+        <Text style={{ color: theme.textMuted, fontFamily: theme.fonts.serifItalic, fontSize: 13, textAlign: 'center', marginTop: 12 }}>
+          Tap to reveal
         </Text>
       )}
-    </Pressable>
+    </View>
   );
 }
