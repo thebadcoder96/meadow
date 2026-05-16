@@ -1,4 +1,5 @@
-import { View, Text, Pressable, ScrollView } from 'react-native';
+import { useState } from 'react';
+import { View, Text, Pressable, ScrollView, type LayoutChangeEvent } from 'react-native';
 import Animated, { useSharedValue, useAnimatedStyle, withSpring, interpolate } from 'react-native-reanimated';
 import { useTheme } from '@/hooks/useTheme';
 import { Markdown } from '@/lib/markdown';
@@ -15,6 +16,7 @@ interface Props {
 
 export function BasicCard({ card, revealed, stampIndex, stampSequenceSeed, onReveal }: Props) {
   const { theme } = useTheme();
+  const [availH, setAvailH] = useState<number | undefined>(undefined);
   const flip = useSharedValue(revealed ? 1 : 0);
   if (revealed && flip.value !== 1) flip.value = withSpring(1, { damping: 14, stiffness: 90 });
   if (!revealed && flip.value !== 0) flip.value = withSpring(0, { damping: 14, stiffness: 90 });
@@ -34,43 +36,55 @@ export function BasicCard({ card, revealed, stampIndex, stampSequenceSeed, onRev
     ],
   }));
 
+  const onAvailLayout = (e: LayoutChangeEvent) => {
+    setAvailH(e.nativeEvent.layout.height);
+  };
+
+  const cardStyle = {
+    width: '100%' as const,
+    minHeight: 220,
+    maxHeight: availH,
+    borderRadius: 22,
+    borderWidth: 1,
+    borderColor: theme.border,
+    backgroundColor: theme.surface,
+    overflow: 'hidden' as const,
+    shadowColor: theme.text,
+    shadowOpacity: theme.id === 'midnight' ? 0 : 0.05,
+    shadowRadius: 18,
+    shadowOffset: { width: 0, height: 10 },
+    elevation: 1,
+  };
+
+  const scrollContainerStyle = {
+    flexGrow: 1,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
+    paddingHorizontal: 24,
+    paddingVertical: 30,
+  };
+
+  const innerStyle = { maxWidth: 330, paddingHorizontal: 16, alignItems: 'center' as const };
+
   return (
-    <View style={{ flex: 1, paddingHorizontal: 2 }}>
-      <Pressable onPress={onReveal} style={{ flex: 1 }}>
-        <View
-          style={{
-            flex: 1,
-            borderRadius: 22,
-            borderWidth: 1,
-            borderColor: theme.border,
-            backgroundColor: theme.surface,
-            overflow: 'hidden',
-            shadowColor: theme.text,
-            shadowOpacity: theme.id === 'midnight' ? 0 : 0.05,
-            shadowRadius: 18,
-            shadowOffset: { width: 0, height: 10 },
-            elevation: 1,
-          }}
-        >
+    <View style={{ flex: 1, justifyContent: 'center', paddingHorizontal: 2 }} onLayout={onAvailLayout}>
+      <Pressable onPress={onReveal}>
+        <View style={cardStyle}>
           <View style={{ position: 'absolute', right: 18, bottom: 10, zIndex: 0 }} pointerEvents="none">
             <StudyStamp seed={card.id} sequenceIndex={stampIndex} sequenceSeed={stampSequenceSeed} size={136} opacity={0.15} />
           </View>
 
           <Animated.View
-            style={[{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }, frontStyle]}
+            style={[
+              revealed
+                ? { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }
+                : { position: 'relative' },
+              frontStyle,
+            ]}
             pointerEvents={revealed ? 'none' : 'auto'}
           >
-            <ScrollView
-              contentContainerStyle={{
-                flexGrow: 1,
-                alignItems: 'center',
-                justifyContent: 'center',
-                paddingHorizontal: 24,
-                paddingVertical: 30,
-              }}
-              showsVerticalScrollIndicator={false}
-            >
-              <View style={{ maxWidth: 330, paddingHorizontal: 16 }}>
+            <ScrollView contentContainerStyle={scrollContainerStyle} showsVerticalScrollIndicator={false}>
+              <View style={innerStyle}>
                 <Markdown
                   source={card.front ?? ''}
                   style={{ fontFamily: theme.fonts.serif, fontSize: 28, lineHeight: 38, color: theme.text, textAlign: 'center' }}
@@ -82,20 +96,16 @@ export function BasicCard({ card, revealed, stampIndex, stampSequenceSeed, onRev
           </Animated.View>
 
           <Animated.View
-            style={[{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }, backStyle]}
+            style={[
+              revealed
+                ? { position: 'relative' }
+                : { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
+              backStyle,
+            ]}
             pointerEvents={revealed ? 'auto' : 'none'}
           >
-            <ScrollView
-              contentContainerStyle={{
-                flexGrow: 1,
-                alignItems: 'center',
-                justifyContent: 'center',
-                paddingHorizontal: 24,
-                paddingVertical: 30,
-              }}
-              showsVerticalScrollIndicator={false}
-            >
-              <View style={{ maxWidth: 330, paddingHorizontal: 16, alignItems: 'center' }}>
+            <ScrollView contentContainerStyle={scrollContainerStyle} showsVerticalScrollIndicator={false}>
+              <View style={innerStyle}>
                 {revealed && <View style={{ width: 54, height: 1, backgroundColor: theme.accent, opacity: 0.35, marginBottom: 22 }} />}
                 <Markdown
                   source={card.back ?? ''}

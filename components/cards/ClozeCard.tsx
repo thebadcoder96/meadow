@@ -1,4 +1,5 @@
-import { View, Text, Pressable, ScrollView } from 'react-native';
+import { useState } from 'react';
+import { View, Text, Pressable, ScrollView, type LayoutChangeEvent } from 'react-native';
 import { useTheme } from '@/hooks/useTheme';
 import { parseCloze } from '@/lib/cloze';
 import { ExplanationPanel } from '@/components/study/ExplanationPanel';
@@ -15,14 +16,19 @@ interface Props {
 
 export function ClozeCard({ card, revealed, stampIndex, stampSequenceSeed, onReveal }: Props) {
   const { theme } = useTheme();
+  const [availH, setAvailH] = useState<number | undefined>(undefined);
   const segments = parseCloze(card.clozeText ?? '', card.clozeIndex ?? 1);
 
+  const onAvailLayout = (e: LayoutChangeEvent) => setAvailH(e.nativeEvent.layout.height);
+
   return (
-    <View style={{ flex: 1 }}>
-      <Pressable onPress={onReveal} style={{ flex: 1 }}>
+    <View style={{ flex: 1, justifyContent: 'center' }} onLayout={onAvailLayout}>
+      <Pressable onPress={onReveal}>
         <View
           style={{
-            flex: 1,
+            width: '100%',
+            minHeight: 220,
+            maxHeight: availH,
             backgroundColor: theme.surface,
             borderWidth: 1,
             borderColor: theme.border,
@@ -96,7 +102,6 @@ export function ClozeCard({ card, revealed, stampIndex, stampSequenceSeed, onRev
           </ScrollView>
         </View>
       </Pressable>
-
       {!revealed && (
         <Text style={{ color: theme.textMuted, fontFamily: theme.fonts.serifItalic, fontSize: 13, textAlign: 'center', marginTop: 12 }}>
           Tap to reveal
