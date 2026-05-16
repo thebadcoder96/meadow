@@ -1,7 +1,9 @@
 import {
+  createMemoryCard,
   createMemoryDeck,
   getMemoryDeckPath,
   listMemoryChildren,
+  listMemoryDueDecks,
   __resetMemoryForTests,
 } from '@/db/memoryStore';
 
@@ -18,6 +20,28 @@ describe('memoryStore folders', () => {
 
     const childrenOfA = listMemoryChildren(a);
     expect(childrenOfA.map((d) => d.id)).toEqual([c]);
+  });
+});
+
+describe('listMemoryDueDecks', () => {
+  beforeEach(() => __resetMemoryForTests());
+
+  test('returns leaf decks with cards, with full breadcrumb', () => {
+    const week = createMemoryDeck({ name: 'Wk 1', color: '#000', kind: 'folder' });
+    const mon = createMemoryDeck({ name: 'Mon', color: '#000', kind: 'folder', parentId: week });
+    const biochem = createMemoryDeck({ name: 'Biochem', color: '#000', parentId: mon });
+    createMemoryCard({ deckId: biochem, type: 'basic', front: 'q', back: 'a' });
+
+    const due = listMemoryDueDecks();
+    expect(due).toHaveLength(1);
+    expect(due[0]!.id).toBe(biochem);
+    expect(due[0]!.crumb).toEqual(['Wk 1', 'Mon']);
+    expect(due[0]!.newCount).toBe(1);
+  });
+
+  test('excludes folders even if they technically have no cards', () => {
+    const folder = createMemoryDeck({ name: 'Empty', color: '#000', kind: 'folder' });
+    expect(listMemoryDueDecks().find((d) => d.id === folder)).toBeUndefined();
   });
 });
 

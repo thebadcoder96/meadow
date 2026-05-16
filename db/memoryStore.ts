@@ -106,6 +106,37 @@ export function createMemoryDeck(
   return id;
 }
 
+export function listMemoryDueDecks(): (Deck & {
+  dueCount: number;
+  newCount: number;
+  lastReviewedAt: number | null;
+  crumb: string[];
+})[] {
+  const now = Date.now();
+  const allDecks = [...decks.values()];
+  return allDecks
+    .filter((d) => d.kind === 'deck')
+    .map((deck) => {
+      const deckCards = [...cards.values()].filter((c) => c.deckId === deck.id);
+      let lastReviewedAt: number | null = null;
+      for (const c of deckCards) {
+        if (c.lastReview != null && (lastReviewedAt == null || c.lastReview > lastReviewedAt)) {
+          lastReviewedAt = c.lastReview;
+        }
+      }
+      const dueCount = deckCards.filter((c) => Number(c.due) <= now && Number(c.state) !== 0).length;
+      const newCount = deckCards.filter((c) => Number(c.state) === 0).length;
+      const crumb: string[] = [];
+      let parent = deck.parentId ? decks.get(deck.parentId) : undefined;
+      while (parent) {
+        crumb.unshift(parent.name);
+        parent = parent.parentId ? decks.get(parent.parentId) : undefined;
+      }
+      return { ...deck, dueCount, newCount, lastReviewedAt, crumb };
+    })
+    .filter((d) => d.dueCount + d.newCount > 0);
+}
+
 export function getMemoryDeckPath(id: string): { id: string; name: string }[] {
   const path: { id: string; name: string }[] = [];
   let current = decks.get(id);
