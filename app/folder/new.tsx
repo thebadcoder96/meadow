@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
-import { useLocalSearchParams } from 'expo-router';
-import { NewFolderSheet } from '@/components/library/NewFolderSheet';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { NewFolderOverlay } from '@/components/library/NewFolderOverlay';
 import { getDeck } from '@/db/queries';
 
 export default function NewFolderRoute() {
   const { parentId } = useLocalSearchParams<{ parentId?: string }>();
+  const router = useRouter();
   const [parentName, setParentName] = useState('Library');
 
   useEffect(() => {
@@ -18,5 +19,12 @@ export default function NewFolderRoute() {
     })();
   }, [parentId]);
 
-  return <NewFolderSheet parentId={parentId ?? null} parentName={parentName} />;
+  return (
+    <NewFolderOverlay
+      visible
+      parentId={parentId ?? null}
+      parentName={parentName}
+      onClose={() => router.back()}
+    />
+  );
 }

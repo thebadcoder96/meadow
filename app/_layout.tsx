@@ -26,7 +26,10 @@ function AppStack() {
         <Stack.Screen name="deck/new" options={{ presentation: 'modal', headerShown: false }} />
         <Stack.Screen name="deck/[id]" />
         <Stack.Screen name="card/new" options={{ presentation: 'modal', headerShown: false }} />
-        <Stack.Screen name="folder/new" options={{ presentation: 'modal', headerShown: false }} />
+        <Stack.Screen
+          name="folder/new"
+          options={{ presentation: 'transparentModal', animation: 'fade', headerShown: false }}
+        />
         <Stack.Screen name="folder/[id]" />
         <Stack.Screen name="import/index" options={{ presentation: 'modal', headerShown: false }} />
         <Stack.Screen name="study/[deckId]" />
