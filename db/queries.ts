@@ -51,26 +51,174 @@ export async function listDecks(): Promise<(Deck & { dueCount: number; newCount:
 }
 
 export async function createDeck(
-  input: Omit<NewDeck, 'id' | 'createdAt' | 'updatedAt' | 'sortIndex'>,
+  input: Omit<NewDeck, 'id' | 'createdAt' | 'updatedAt' | 'sortIndex'> & { kind?: 'deck' | 'folder' },
 ): Promise<string> {
   const id = Crypto.randomUUID();
   const now = Date.now();
-  const minRow = await db.select({ min: sql<number | null>`MIN(${decks.sortIndex})` }).from(decks);
+  const parentId = input.parentId ?? null;
+  const minRow = await db
+    .select({ min: sql<number | null>`MIN(${decks.sortIndex})` })
+    .from(decks)
+    .where(parentId == null ? sql`${decks.parentId} IS NULL` : eq(decks.parentId, parentId));
   const currentMin = minRow[0]?.min;
   const nextSortIndex = currentMin == null ? 0 : Number(currentMin) - 1;
-  await db.insert(decks).values({ ...input, id, sortIndex: nextSortIndex, createdAt: now, updatedAt: now });
+  await db.insert(decks).values({
+    ...input,
+    id,
+    sortIndex: nextSortIndex,
+    kind: input.kind ?? 'deck',
+    createdAt: now,
+    updatedAt: now,
+  });
   return id;
 }
 
-export async function reorderDecks(orderedDeckIds: string[]): Promise<void> {
+export async function reorderDecks(orderedDeckIds: string[], parentId: string | null = null): Promise<void> {
   if (orderedDeckIds.length === 0) return;
   const now = Date.now();
   await db.transaction(async (tx) => {
     for (let i = 0; i < orderedDeckIds.length; i += 1) {
       const id = orderedDeckIds[i]!;
-      await tx.update(decks).set({ sortIndex: i, updatedAt: now }).where(eq(decks.id, id));
+      await tx
+        .update(decks)
+        .set({ sortIndex: i, updatedAt: now })
+        .where(parentId == null
+          ? and(eq(decks.id, id), sql`${decks.parentId} IS NULL`)
+          : and(eq(decks.id, id), eq(decks.parentId, parentId)));
     }
   });
+}
+
+export async function listChildren(
+  parentId: string | null,
+): Promise<(Deck & { dueCount: number; newCount: number; lastReviewedAt: number | null; childCount: number })[]> {
+  const now = Date.now();
+  const deckRows = await db
+    .select()
+    .from(decks)
+    .where(parentId == null ? sql`${decks.parentId} IS NULL` : eq(decks.parentId, parentId))
+    .orderBy(asc(decks.sortIndex), desc(decks.updatedAt), desc(decks.createdAt));
+  if (deckRows.length === 0) return [];
+
+  const cardRows = await db
+    .select({ deckId: cards.deckId, due: cards.due, state: cards.state, lastReview: cards.lastReview })
+    .from(cards)
+    .where(inArray(cards.deckId, deckRows.map((d) => d.id)));
+
+  const childRows = await db
+    .select({ parentId: decks.parentId, id: decks.id })
+    .from(decks)
+    .where(inArray(decks.parentId, deckRows.map((d) => d.id)));
+
+  const counts = new Map<string, { dueCount: number; newCount: number; lastReviewedAt: number | null }>();
+  for (const card of cardRows) {
+    const state = Number(card.state);
+    const due = Number(card.due);
+    const lastReview = card.lastReview == null ? null : Number(card.lastReview);
+    const current = counts.get(card.deckId) ?? { dueCount: 0, newCount: 0, lastReviewedAt: null };
+    if (state === 0) current.newCount += 1;
+    else if (due <= now) current.dueCount += 1;
+    if (lastReview != null && (current.lastReviewedAt == null || lastReview > current.lastReviewedAt)) {
+      current.lastReviewedAt = lastReview;
+    }
+    counts.set(card.deckId, current);
+  }
+
+  const childCounts = new Map<string, number>();
+  for (const c of childRows) {
+    if (!c.parentId) continue;
+    childCounts.set(c.parentId, (childCounts.get(c.parentId) ?? 0) + 1);
+  }
+
+  return deckRows.map((deck) => {
+    const c = counts.get(deck.id);
+    return {
+      ...deck,
+      dueCount: c?.dueCount ?? 0,
+      newCount: c?.newCount ?? 0,
+      lastReviewedAt: c?.lastReviewedAt ?? null,
+      childCount: childCounts.get(deck.id) ?? 0,
+    };
+  });
+}
+
+export async function listDueDecks(): Promise<(Deck & { dueCount: number; newCount: number; lastReviewedAt: number | null; crumb: string[] })[]> {
+  const now = Date.now();
+  const allDecks = await db.select().from(decks);
+  const byId = new Map(allDecks.map((d) => [d.id, d] as const));
+  const leafDecks = allDecks.filter((d) => d.kind === 'deck');
+  if (leafDecks.length === 0) return [];
+
+  const cardRows = await db
+    .select({ deckId: cards.deckId, due: cards.due, state: cards.state, lastReview: cards.lastReview })
+    .from(cards)
+    .where(inArray(cards.deckId, leafDecks.map((d) => d.id)));
+
+  const counts = new Map<string, { dueCount: number; newCount: number; lastReviewedAt: number | null }>();
+  for (const card of cardRows) {
+    const state = Number(card.state);
+    const due = Number(card.due);
+    const lastReview = card.lastReview == null ? null : Number(card.lastReview);
+    const current = counts.get(card.deckId) ?? { dueCount: 0, newCount: 0, lastReviewedAt: null };
+    if (state === 0) current.newCount += 1;
+    else if (due <= now) current.dueCount += 1;
+    if (lastReview != null && (current.lastReviewedAt == null || lastReview > current.lastReviewedAt)) {
+      current.lastReviewedAt = lastReview;
+    }
+    counts.set(card.deckId, current);
+  }
+
+  const buildCrumb = (id: string | null): string[] => {
+    const crumb: string[] = [];
+    let walker = id ? byId.get(id) : undefined;
+    while (walker) {
+      crumb.unshift(walker.name);
+      walker = walker.parentId ? byId.get(walker.parentId) : undefined;
+    }
+    return crumb;
+  };
+
+  return leafDecks
+    .map((deck) => {
+      const c = counts.get(deck.id) ?? { dueCount: 0, newCount: 0, lastReviewedAt: null };
+      return { ...deck, ...c, crumb: buildCrumb(deck.parentId) };
+    })
+    .filter((d) => d.dueCount + d.newCount > 0);
+}
+
+export async function getDeckPath(id: string): Promise<{ id: string; name: string }[]> {
+  const allDecks = await db.select().from(decks);
+  const byId = new Map(allDecks.map((d) => [d.id, d] as const));
+  const path: { id: string; name: string }[] = [];
+  let current = byId.get(id);
+  while (current) {
+    path.unshift({ id: current.id, name: current.name });
+    current = current.parentId ? byId.get(current.parentId) : undefined;
+  }
+  return path;
+}
+
+export async function moveDeck(id: string, newParentId: string | null): Promise<void> {
+  if (newParentId === id) throw new Error('Cannot move a deck into itself (cycle).');
+  const allDecks = await db.select().from(decks);
+  const byId = new Map(allDecks.map((d) => [d.id, d] as const));
+  if (newParentId != null) {
+    let walker: string | null | undefined = newParentId;
+    while (walker) {
+      if (walker === id) throw new Error('Cannot move a folder into its own descendant (loop).');
+      walker = byId.get(walker)?.parentId ?? null;
+    }
+  }
+  let maxSibling = -1;
+  for (const d of allDecks) {
+    if ((d.parentId ?? null) === newParentId && d.id !== id && d.sortIndex > maxSibling) {
+      maxSibling = d.sortIndex;
+    }
+  }
+  await db
+    .update(decks)
+    .set({ parentId: newParentId, sortIndex: maxSibling + 1, updatedAt: Date.now() })
+    .where(eq(decks.id, id));
 }
 
 export async function getDeck(id: string): Promise<Deck | undefined> {
@@ -105,6 +253,8 @@ export async function createCard(
     | 'state'
   >,
 ): Promise<string> {
+  const target = await db.select({ kind: decks.kind }).from(decks).where(eq(decks.id, input.deckId)).limit(1);
+  if (target[0]?.kind === 'folder') throw new Error('Cannot add a card to a folder.');
   const id = Crypto.randomUUID();
   const now = Date.now();
   await db.insert(cards).values({

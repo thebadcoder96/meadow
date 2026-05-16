@@ -7,10 +7,14 @@ import {
   getAllMemoryDueCards,
   getMemoryCardsForDeck,
   getMemoryDeck,
+  getMemoryDeckPath,
   getMemoryDueCardsForDeck,
   getMemoryStuckCards,
   listMemoryCardsInDeck,
+  listMemoryChildren,
   listMemoryDecks,
+  listMemoryDueDecks,
+  moveMemoryDeck,
   reorderMemoryDecks,
   updateMemoryCardSchedule,
 } from './memoryStore';
@@ -19,12 +23,28 @@ export async function listDecks(): Promise<(Deck & { dueCount: number; newCount:
   return listMemoryDecks();
 }
 
-export async function createDeck(input: Omit<NewDeck, 'id' | 'createdAt' | 'updatedAt' | 'sortIndex'>): Promise<string> {
+export async function createDeck(input: Omit<NewDeck, 'id' | 'createdAt' | 'updatedAt' | 'sortIndex'> & { kind?: 'deck' | 'folder' }): Promise<string> {
   return createMemoryDeck(input);
 }
 
-export async function reorderDecks(orderedDeckIds: string[]): Promise<void> {
-  reorderMemoryDecks(orderedDeckIds);
+export async function reorderDecks(orderedDeckIds: string[], parentId: string | null = null): Promise<void> {
+  reorderMemoryDecks(orderedDeckIds, parentId);
+}
+
+export async function listChildren(parentId: string | null) {
+  return listMemoryChildren(parentId);
+}
+
+export async function listDueDecks() {
+  return listMemoryDueDecks();
+}
+
+export async function getDeckPath(id: string) {
+  return getMemoryDeckPath(id);
+}
+
+export async function moveDeck(id: string, newParentId: string | null) {
+  moveMemoryDeck(id, newParentId);
 }
 
 export async function getDeck(id: string): Promise<Deck | undefined> {
