@@ -1,14 +1,16 @@
 import { useCallback, useEffect, useState } from 'react';
 import { View, Text, Pressable, ScrollView, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ChevronRight, X, Folder } from 'lucide-react-native';
+import { ChevronRight, X, Library } from 'lucide-react-native';
 import * as Haptics from 'expo-haptics';
 import { useTheme } from '@/hooks/useTheme';
 import { listChildren, moveDeck, getDeckPath } from '@/db/queries';
+import { FolderShape } from './FolderShape';
 
 interface FolderRow {
   id: string;
   name: string;
+  color: string;
   childCount: number;
 }
 
@@ -43,7 +45,7 @@ export function MoveToSheet({
   const load = useCallback(async (parentId: string | null) => {
     setLoading(true);
     const rows = await listChildren(parentId);
-    setFolders(rows.filter((r) => r.kind === 'folder').map((r) => ({ id: r.id, name: r.name, childCount: r.childCount })));
+    setFolders(rows.filter((r) => r.kind === 'folder').map((r) => ({ id: r.id, name: r.name, color: r.color, childCount: r.childCount })));
     if (parentId == null) {
       setPath([{ id: null, name: 'Library' }]);
     } else {
@@ -135,25 +137,31 @@ export function MoveToSheet({
                   style={{
                     flexDirection: 'row',
                     alignItems: 'center',
-                    gap: 12,
-                    paddingVertical: 12,
+                    gap: 14,
+                    paddingVertical: 13,
                     borderBottomWidth: 1,
                     borderBottomColor: theme.border,
                     opacity: disabled ? 0.4 : 1,
                   }}
                 >
-                  <Folder size={20} color={theme.accent} strokeWidth={1.8} />
+                  <FolderShape color={f.color} size={36} />
                   <View style={{ flex: 1 }}>
                     <Text style={{ fontFamily: theme.fonts.serifMedium, fontSize: 16, color: theme.text }} numberOfLines={1}>
                       {f.name}
                     </Text>
-                    {disabled && (
+                    {disabled ? (
                       <Text style={{ fontSize: 11, color: theme.textTertiary, marginTop: 2 }}>
                         (would create a loop)
                       </Text>
+                    ) : (
+                      f.childCount > 0 && (
+                        <Text style={{ fontSize: 11.5, color: theme.textMuted, marginTop: 2 }}>
+                          {f.childCount} {f.childCount === 1 ? 'item' : 'items'}
+                        </Text>
+                      )
                     )}
                   </View>
-                  <ChevronRight size={14} color={theme.textTertiary} />
+                  <ChevronRight size={15} color={theme.textTertiary} />
                 </Pressable>
               );
             })}

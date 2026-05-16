@@ -227,13 +227,54 @@ export async function getDeck(id: string): Promise<Deck | undefined> {
 }
 
 export async function deleteDeck(id: string): Promise<void> {
-  const deckCards = await db.select({ id: cards.id }).from(cards).where(eq(cards.deckId, id));
+  const allDecks = await db.select({ id: decks.id, parentId: decks.parentId }).from(decks);
+  const childrenByParent = new Map<string, string[]>();
+  for (const d of allDecks) {
+    if (!d.parentId) continue;
+    const arr = childrenByParent.get(d.parentId) ?? [];
+    arr.push(d.id);
+    childrenByParent.set(d.parentId, arr);
+  }
+  const toDelete: string[] = [];
+  const walk = (rootId: string) => {
+    toDelete.push(rootId);
+    for (const childId of childrenByParent.get(rootId) ?? []) walk(childId);
+  };
+  walk(id);
+
+  const deckCards = await db.select({ id: cards.id }).from(cards).where(inArray(cards.deckId, toDelete));
   const cardIds = deckCards.map((card) => card.id);
   if (cardIds.length > 0) {
     await db.delete(reviews).where(inArray(reviews.cardId, cardIds));
-    await db.delete(cards).where(eq(cards.deckId, id));
+    await db.delete(cards).where(inArray(cards.deckId, toDelete));
   }
-  await db.delete(decks).where(eq(decks.id, id));
+  await db.delete(decks).where(inArray(decks.id, toDelete));
+}
+
+export async function countDescendants(id: string): Promise<{ folders: number; decks: number; cards: number }> {
+  const allDecks = await db.select({ id: decks.id, parentId: decks.parentId, kind: decks.kind }).from(decks);
+  const childrenByParent = new Map<string, typeof allDecks>();
+  for (const d of allDecks) {
+    if (!d.parentId) continue;
+    const arr = childrenByParent.get(d.parentId) ?? [];
+    arr.push(d);
+    childrenByParent.set(d.parentId, arr);
+  }
+  let folders = 0;
+  let deckCount = 0;
+  const descendantIds: string[] = [];
+  const walk = (rootId: string) => {
+    for (const child of childrenByParent.get(rootId) ?? []) {
+      if (child.kind === 'folder') folders += 1;
+      else deckCount += 1;
+      descendantIds.push(child.id);
+      walk(child.id);
+    }
+  };
+  walk(id);
+  if (descendantIds.length === 0) return { folders, decks: deckCount, cards: 0 };
+  const cardRows = await db.select({ id: cards.id }).from(cards).where(inArray(cards.deckId, descendantIds));
+  return { folders, decks: deckCount, cards: cardRows.length };
 }
 
 export async function createCard(

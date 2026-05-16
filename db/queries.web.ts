@@ -1,6 +1,7 @@
 import type { Card, Deck, NewCard, NewDeck, NewReview } from './schema';
 import {
   appendMemoryReview,
+  countMemoryDescendants,
   createMemoryCard,
   createMemoryDeck,
   deleteMemoryDeck,
@@ -45,6 +46,10 @@ export async function getDeckPath(id: string) {
 
 export async function moveDeck(id: string, newParentId: string | null) {
   moveMemoryDeck(id, newParentId);
+}
+
+export async function countDescendants(id: string) {
+  return countMemoryDescendants(id);
 }
 
 export async function getDeck(id: string): Promise<Deck | undefined> {

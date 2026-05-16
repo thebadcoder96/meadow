@@ -193,14 +193,43 @@ export function getMemoryDeck(id: string): Deck | undefined {
 }
 
 export function deleteMemoryDeck(id: string) {
-  decks.delete(id);
-  for (const card of cards.values()) {
-    if (card.deckId !== id) continue;
-    cards.delete(card.id);
-    for (const review of reviews.values()) {
-      if (review.cardId === card.id) reviews.delete(review.id);
+  const toDelete: string[] = [];
+  const walk = (rootId: string) => {
+    toDelete.push(rootId);
+    for (const d of decks.values()) {
+      if (d.parentId === rootId) walk(d.id);
+    }
+  };
+  walk(id);
+
+  for (const deletedId of toDelete) {
+    decks.delete(deletedId);
+    for (const card of [...cards.values()]) {
+      if (card.deckId !== deletedId) continue;
+      cards.delete(card.id);
+      for (const review of [...reviews.values()]) {
+        if (review.cardId === card.id) reviews.delete(review.id);
+      }
     }
   }
+}
+
+export function countMemoryDescendants(id: string): { folders: number; decks: number; cards: number } {
+  let folders = 0;
+  let deckCount = 0;
+  const descendantIds: string[] = [];
+  const walk = (rootId: string) => {
+    for (const d of decks.values()) {
+      if (d.parentId !== rootId) continue;
+      if (d.kind === 'folder') folders += 1;
+      else deckCount += 1;
+      descendantIds.push(d.id);
+      walk(d.id);
+    }
+  };
+  walk(id);
+  const cardCount = [...cards.values()].filter((c) => descendantIds.includes(c.deckId)).length;
+  return { folders, decks: deckCount, cards: cardCount };
 }
 
 export function createMemoryCard(

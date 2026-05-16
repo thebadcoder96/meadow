@@ -9,9 +9,10 @@ import { Breadcrumb } from '@/components/home/Breadcrumb';
 import { LibraryList, type LibraryItem } from '@/components/home/LibraryList';
 import { RowActionSheet } from '@/components/library/RowActionSheet';
 import { MoveToSheet } from '@/components/library/MoveToSheet';
+import { ConfirmModal } from '@/components/library/ConfirmModal';
 import { BotanicalMotif } from '@/components/home/BotanicalMotif';
 import { CornerVine } from '@/components/library/CornerVine';
-import { listChildren, getDeckPath, deleteDeck } from '@/db/queries';
+import { listChildren, getDeckPath, deleteDeck, countDescendants } from '@/db/queries';
 import { AnyHref } from '@/lib/router';
 
 export default function FolderScreen() {
@@ -23,6 +24,8 @@ export default function FolderScreen() {
   const [folderName, setFolderName] = useState('Folder');
   const [actionTarget, setActionTarget] = useState<LibraryItem | null>(null);
   const [moveTarget, setMoveTarget] = useState<LibraryItem | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<LibraryItem | null>(null);
+  const [deleteCounts, setDeleteCounts] = useState<{ folders: number; decks: number; cards: number } | null>(null);
 
   const refresh = useCallback(async () => {
     if (!id) return;
@@ -54,6 +57,22 @@ export default function FolderScreen() {
   const openImport = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     router.push(`/import?parentId=${id}` as AnyHref);
+  };
+
+  const requestDelete = async (target: LibraryItem) => {
+    const counts = await countDescendants(target.id);
+    setDeleteCounts(counts);
+    setDeleteTarget(target);
+  };
+
+  const performDelete = async () => {
+    if (!deleteTarget) return;
+    const targetId = deleteTarget.id;
+    setDeleteTarget(null);
+    setDeleteCounts(null);
+    await deleteDeck(targetId);
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    refresh();
   };
 
   const renderHeader = () => (
@@ -113,20 +132,44 @@ export default function FolderScreen() {
         {
           label: 'Delete',
           destructive: true,
-          onPress: async () => {
-            await deleteDeck(actionTarget.id);
-            refresh();
-          },
+          onPress: () => requestDelete(actionTarget),
         },
       ]
     : [];
 
+  const deleteBody = (() => {
+    if (!deleteTarget) return '';
+    if (deleteTarget.kind === 'folder') {
+      const parts: string[] = [];
+      if (deleteCounts) {
+        if (deleteCounts.folders > 0) parts.push(`${deleteCounts.folders} ${deleteCounts.folders === 1 ? 'subfolder' : 'subfolders'}`);
+        if (deleteCounts.decks > 0) parts.push(`${deleteCounts.decks} ${deleteCounts.decks === 1 ? 'deck' : 'decks'}`);
+        if (deleteCounts.cards > 0) parts.push(`${deleteCounts.cards} ${deleteCounts.cards === 1 ? 'card' : 'cards'}`);
+      }
+      if (parts.length === 0) return "This folder is empty. This can't be undone.";
+      return `Will also delete ${parts.join(', ')} inside it. This can't be undone.`;
+    }
+    return "All cards and review history will be removed. This can't be undone.";
+  })();
+
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: theme.bg }}>
       <View style={{ flex: 1, paddingHorizontal: 20, paddingBottom: 14, overflow: 'hidden' }}>
-        <Pressable onPress={() => router.back()} hitSlop={8} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 8, marginBottom: 6 }}>
-          <ChevronLeft size={20} color={theme.text} />
-          <Text style={{ color: theme.text, fontSize: 15, marginLeft: 2 }}>Back</Text>
+        <Pressable
+          onPress={() => router.back()}
+          accessibilityLabel="Back"
+          style={{
+            width: 34,
+            height: 34,
+            borderRadius: 10,
+            backgroundColor: theme.surfaceElevated,
+            alignItems: 'center',
+            justifyContent: 'center',
+            marginTop: 4,
+            marginBottom: 8,
+          }}
+        >
+          <ChevronLeft size={20} color={theme.text} strokeWidth={1.8} />
         </Pressable>
         <LibraryList
           parentId={id ?? null}
@@ -161,6 +204,20 @@ export default function FolderScreen() {
           />
         )}
       </Modal>
+      <ConfirmModal
+        visible={!!deleteTarget}
+        title={deleteTarget ? `Delete "${deleteTarget.name}"?` : ''}
+        body={deleteBody}
+        motif={deleteTarget?.kind === 'folder' ? 'fallingLeaves' : 'leavingPetal'}
+        circleTone="destructive"
+        layout="stacked"
+        cornerMotif="cornerFern"
+        buttons={[
+          { label: 'Cancel', variant: 'cancel', onPress: () => { setDeleteTarget(null); setDeleteCounts(null); } },
+          { label: deleteTarget?.kind === 'folder' ? 'Delete folder' : 'Delete deck', variant: 'destructive', onPress: performDelete },
+        ]}
+        onDismiss={() => { setDeleteTarget(null); setDeleteCounts(null); }}
+      />
     </SafeAreaView>
   );
 }

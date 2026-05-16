@@ -22,7 +22,7 @@ export function DeckRow({ id, name, emoji, color, dueCount, newCount, onLongPres
   const { theme } = useTheme();
   const router = useRouter();
   const total = dueCount + newCount;
-  const status = total > 0 ? `${newCount} new  /  ${dueCount} review` : 'all caught up';
+  const status = total > 0 ? `${newCount} new · ${dueCount} review` : 'all caught up';
 
   return (
     <Pressable
@@ -62,23 +62,6 @@ export function DeckRow({ id, name, emoji, color, dueCount, newCount, onLongPres
       </View>
 
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-        <View style={{ alignItems: 'flex-end', gap: 4 }}>
-          <View
-            style={{
-              minWidth: 52,
-              backgroundColor: total > 0 ? theme.lavenderSoft : theme.surfaceElevated,
-              borderRadius: 999,
-              paddingVertical: 5,
-              paddingHorizontal: 10,
-              alignItems: 'center',
-            }}
-          >
-            <Text style={{ fontSize: 12, color: total > 0 ? theme.lavender : theme.textMuted, fontWeight: '700' }}>
-              {total}
-            </Text>
-          </View>
-          <ChevronRight size={15} color={theme.textTertiary} strokeWidth={1.8} />
-        </View>
         {onOverflow && (
           <Pressable
             onPress={onOverflow}
@@ -88,6 +71,7 @@ export function DeckRow({ id, name, emoji, color, dueCount, newCount, onLongPres
             <MoreHorizontal size={18} color={theme.textTertiary} />
           </Pressable>
         )}
+        <ChevronRight size={15} color={theme.textTertiary} strokeWidth={1.8} />
       </View>
     </Pressable>
   );

@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Keyboard, Modal, Pressable, ScrollView, Text, TextInput, TouchableWithoutFeedback, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { ChevronDown, FileUp, Folder, X } from 'lucide-react-native';
+import { ChevronDown, FileUp, Folder, Library, X } from 'lucide-react-native';
 import * as DocumentPicker from 'expo-document-picker';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as Haptics from 'expo-haptics';
@@ -210,19 +210,23 @@ export default function ImportDeck() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: theme.bg }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingTop: 12, paddingBottom: 10, borderBottomWidth: 1, borderBottomColor: theme.border }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingTop: 14, paddingBottom: 10 }}>
         <Pressable
           onPress={() => router.back()}
-          style={{ width: 34, height: 34, borderRadius: 10, backgroundColor: theme.surfaceElevated, alignItems: 'center', justifyContent: 'center' }}
+          style={{ width: 38, height: 38, borderRadius: 12, backgroundColor: theme.surfaceElevated, alignItems: 'center', justifyContent: 'center' }}
           accessibilityLabel="Close import"
         >
-          <X size={18} color={theme.text} strokeWidth={1.8} />
+          <X size={20} color={theme.text} strokeWidth={1.8} />
         </Pressable>
-        <Text style={{ fontFamily: theme.fonts.serifSemiBold, fontSize: 15, color: theme.text }}>Import</Text>
-        <View style={{ width: 34 }} />
+        <View style={{ alignItems: 'center' }}>
+          <Text style={{ fontFamily: theme.fonts.serifSemiBold, fontSize: 22, color: theme.text }}>Import</Text>
+          <Text style={{ fontSize: 11.5, color: theme.textMuted, marginTop: -2 }}>a deck</Text>
+        </View>
+        <View style={{ width: 38 }} />
       </View>
 
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 28 }} showsVerticalScrollIndicator={false}>
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 28 }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
+        <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
         <View style={{ paddingHorizontal: 20, paddingTop: 18, position: 'relative', overflow: 'hidden' }}>
           {loadingFromUri && !preview ? (
             <View style={{ paddingVertical: 60, alignItems: 'center' }}>
@@ -306,7 +310,11 @@ export default function ImportDeck() {
                   marginBottom: 14,
                 }}
               >
-                <Folder size={15} color={theme.accent} strokeWidth={2} />
+                {targetParentId == null ? (
+                  <Library size={15} color={theme.accent} strokeWidth={2} />
+                ) : (
+                  <Folder size={15} color={theme.accent} strokeWidth={2} />
+                )}
                 <Text style={{ flex: 1, color: theme.text, fontSize: 14 }} numberOfLines={1}>
                   {targetParentName}
                 </Text>
@@ -410,6 +418,7 @@ export default function ImportDeck() {
           )}
           <CornerVine motif={cornerMotif} size={64} opacity={0.16} />
         </View>
+        </TouchableWithoutFeedback>
       </ScrollView>
 
       <Modal visible={moveSheetOpen} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setMoveSheetOpen(false)}>
