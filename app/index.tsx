@@ -13,6 +13,7 @@ import { LibraryList, type LibraryItem } from '@/components/home/LibraryList';
 import { RowActionSheet } from '@/components/library/RowActionSheet';
 import { MoveToSheet } from '@/components/library/MoveToSheet';
 import { listChildren, listDueDecks, deleteDeck } from '@/db/queries';
+import { CornerVine } from '@/components/library/CornerVine';
 import { AnyHref } from '@/lib/router';
 import { useSettings } from '@/store/settings';
 
@@ -163,7 +164,7 @@ export default function Home() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: theme.bg }}>
-      <View style={{ flex: 1, paddingHorizontal: 20, paddingBottom: 18 }}>
+      <View style={{ flex: 1, paddingHorizontal: 20, paddingBottom: 18, overflow: 'hidden' }}>
         <Header />
         <LibraryList
           parentId={null}
@@ -173,6 +174,7 @@ export default function Home() {
           ListHeaderComponent={renderHeader()}
           ListEmptyComponent={renderEmpty()}
         />
+        <CornerVine motif="cornerVineA" size={64} opacity={0.16} />
       </View>
       <RowActionSheet
         visible={!!actionTarget}

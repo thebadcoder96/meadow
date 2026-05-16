@@ -10,6 +10,7 @@ import { LibraryList, type LibraryItem } from '@/components/home/LibraryList';
 import { RowActionSheet } from '@/components/library/RowActionSheet';
 import { MoveToSheet } from '@/components/library/MoveToSheet';
 import { BotanicalMotif } from '@/components/home/BotanicalMotif';
+import { CornerVine } from '@/components/library/CornerVine';
 import { listChildren, getDeckPath, deleteDeck } from '@/db/queries';
 import { AnyHref } from '@/lib/router';
 
@@ -62,14 +63,23 @@ export default function FolderScreen() {
         <Text style={{ fontFamily: theme.fonts.serifSemiBold, fontSize: 30, lineHeight: 32, color: theme.text, flex: 1, marginRight: 12 }} numberOfLines={2}>
           {folderName}
         </Text>
-        <Pressable
-          onPress={openNewFolder}
-          accessibilityLabel="Create folder"
-          style={{ backgroundColor: theme.accentSoft, minHeight: 38, borderRadius: 13, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 5 }}
-        >
-          <FolderPlus size={14} color={theme.accent} strokeWidth={2} />
-          <Text style={{ color: theme.accent, fontSize: 13, fontWeight: '700' }}>New folder</Text>
-        </Pressable>
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          <Pressable
+            onPress={openImport}
+            accessibilityLabel="Import deck"
+            style={{ width: 38, height: 38, borderRadius: 13, backgroundColor: theme.accent, alignItems: 'center', justifyContent: 'center' }}
+          >
+            <FileUp size={16} color={theme.bg} strokeWidth={2} />
+          </Pressable>
+          <Pressable
+            onPress={openNewFolder}
+            accessibilityLabel="Create folder"
+            style={{ backgroundColor: theme.accentSoft, minHeight: 38, borderRadius: 13, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 5 }}
+          >
+            <FolderPlus size={14} color={theme.accent} strokeWidth={2} />
+            <Text style={{ color: theme.accent, fontSize: 13, fontWeight: '700' }}>New folder</Text>
+          </Pressable>
+        </View>
       </View>
     </View>
   );
@@ -113,7 +123,7 @@ export default function FolderScreen() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: theme.bg }}>
-      <View style={{ flex: 1, paddingHorizontal: 20, paddingBottom: 14 }}>
+      <View style={{ flex: 1, paddingHorizontal: 20, paddingBottom: 14, overflow: 'hidden' }}>
         <Pressable onPress={() => router.back()} hitSlop={8} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 8, marginBottom: 6 }}>
           <ChevronLeft size={20} color={theme.text} />
           <Text style={{ color: theme.text, fontSize: 15, marginLeft: 2 }}>Back</Text>
@@ -126,6 +136,7 @@ export default function FolderScreen() {
           ListHeaderComponent={renderHeader()}
           ListEmptyComponent={renderEmpty()}
         />
+        <CornerVine motif="cornerVineB" size={64} opacity={0.16} />
       </View>
       <RowActionSheet
         visible={!!actionTarget}
