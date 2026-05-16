@@ -10,6 +10,7 @@ import { LibraryList, type LibraryItem } from '@/components/home/LibraryList';
 import { RowActionSheet } from '@/components/library/RowActionSheet';
 import { MoveToSheet } from '@/components/library/MoveToSheet';
 import { ConfirmModal } from '@/components/library/ConfirmModal';
+import { EditEntryOverlay } from '@/components/library/EditEntryOverlay';
 import { BotanicalMotif } from '@/components/home/BotanicalMotif';
 import { CornerVine } from '@/components/library/CornerVine';
 import { listChildren, getDeckPath, deleteDeck, countDescendants } from '@/db/queries';
@@ -24,6 +25,7 @@ export default function FolderScreen() {
   const [folderName, setFolderName] = useState('Folder');
   const [actionTarget, setActionTarget] = useState<LibraryItem | null>(null);
   const [moveTarget, setMoveTarget] = useState<LibraryItem | null>(null);
+  const [editTarget, setEditTarget] = useState<LibraryItem | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<LibraryItem | null>(null);
   const [deleteCounts, setDeleteCounts] = useState<{ folders: number; decks: number; cards: number } | null>(null);
 
@@ -119,6 +121,7 @@ export default function FolderScreen() {
 
   const actions = actionTarget
     ? [
+        { label: 'Edit', onPress: () => setEditTarget(actionTarget) },
         { label: 'Move to…', onPress: () => setMoveTarget(actionTarget) },
         {
           label: 'Delete',
@@ -199,11 +202,33 @@ export default function FolderScreen() {
         <MoveToSheet
           visible
           movingDeckId={moveTarget.id}
+          moving={{
+            kind: moveTarget.kind,
+            name: moveTarget.name,
+            color: moveTarget.color,
+            emoji: moveTarget.emoji,
+            fromParentId: id ?? null,
+          }}
           excludeIds={[]}
           initialParentId={id ?? null}
           onClose={() => setMoveTarget(null)}
           onSelect={() => {
             setMoveTarget(null);
+            refresh();
+          }}
+        />
+      )}
+      {editTarget && (
+        <EditEntryOverlay
+          visible
+          id={editTarget.id}
+          kind={editTarget.kind}
+          initialName={editTarget.name}
+          initialColor={editTarget.color}
+          initialEmoji={editTarget.emoji}
+          onClose={() => setEditTarget(null)}
+          onSaved={() => {
+            setEditTarget(null);
             refresh();
           }}
         />

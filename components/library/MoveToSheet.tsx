@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import { View, Text, Pressable, ScrollView, ActivityIndicator } from 'react-native';
-import { ChevronRight, Library } from 'lucide-react-native';
+import { ChevronLeft, ChevronRight, Library } from 'lucide-react-native';
 import * as Haptics from 'expo-haptics';
 import { useTheme } from '@/hooks/useTheme';
 import { listChildren, moveDeck, getDeckPath } from '@/db/queries';
 import { CenteredOverlay } from './CenteredOverlay';
 import { FolderShape } from './FolderShape';
+import { DeckShape } from './DeckShape';
 import { CornerVine } from './CornerVine';
 
 interface FolderRow {
@@ -15,9 +16,20 @@ interface FolderRow {
   childCount: number;
 }
 
+interface MovingPreview {
+  kind: 'folder' | 'deck';
+  name: string;
+  color: string;
+  emoji?: string | null;
+  fromParentId: string | null;
+}
+
 interface Props {
   visible?: boolean;
+  /** When provided + with `moving`, this sheet performs the actual moveDeck. Omit for picker-only. */
   movingDeckId?: string;
+  /** Preview info for the item being moved. Required when movingDeckId is set, for the header. */
+  moving?: MovingPreview;
   excludeIds?: string[];
   initialParentId: string | null;
   confirmLabel?: string;
@@ -28,6 +40,7 @@ interface Props {
 export function MoveToSheet({
   visible = true,
   movingDeckId,
+  moving,
   excludeIds = [],
   initialParentId,
   confirmLabel,
@@ -37,6 +50,7 @@ export function MoveToSheet({
   const { theme } = useTheme();
   const [currentParent, setCurrentParent] = useState<string | null>(initialParentId);
   const [path, setPath] = useState<{ id: string | null; name: string }[]>([{ id: null, name: 'Library' }]);
+  const [fromPath, setFromPath] = useState<string[]>(['Library']);
   const [folders, setFolders] = useState<FolderRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -62,18 +76,34 @@ export function MoveToSheet({
     load(currentParent);
   }, [currentParent, load]);
 
+  useEffect(() => {
+    if (!moving) {
+      setFromPath(['Library']);
+      return;
+    }
+    (async () => {
+      if (moving.fromParentId == null) {
+        setFromPath(['Library']);
+        return;
+      }
+      const chain = await getDeckPath(moving.fromParentId);
+      setFromPath(['Library', ...chain.map((c) => c.name)]);
+    })();
+  }, [moving]);
+
   const enterFolder = (id: string) => {
     Haptics.selectionAsync();
     setCurrentParent(id);
   };
 
-  const popTo = (id: string | null) => {
+  const goUp = () => {
+    if (path.length <= 1) return;
     Haptics.selectionAsync();
-    setCurrentParent(id);
+    setCurrentParent(path[path.length - 2]?.id ?? null);
   };
 
   const confirm = async () => {
-    if (busy) return;
+    if (busy || sameAsCurrent) return;
     if (movingDeckId) {
       setBusy(true);
       try {
@@ -89,66 +119,87 @@ export function MoveToSheet({
 
   const disabledSet = new Set([...(movingDeckId ? [movingDeckId] : []), ...excludeIds]);
   const here = path[path.length - 1]?.name ?? 'Library';
-  const buttonLabel = confirmLabel ?? `Move here (${here})`;
+  const sameAsCurrent = moving ? currentParent === moving.fromParentId : false;
+  const buttonLabel = confirmLabel ?? (sameAsCurrent ? 'Already here' : `Move to ${here}`);
 
   return (
     <CenteredOverlay
       visible={visible}
       onDismiss={onClose}
-      cardStyle={{ maxWidth: 380, maxHeight: '78%', paddingHorizontal: 0, paddingVertical: 0 }}
+      cardStyle={{ maxWidth: 380, maxHeight: '82%', paddingHorizontal: 0, paddingVertical: 0 }}
     >
-      <View style={{ paddingHorizontal: 18, paddingTop: 18, paddingBottom: 12 }}>
+      {moving && (
+        <View style={{ paddingHorizontal: 18, paddingTop: 18, paddingBottom: 14 }}>
+          <Text
+            style={{
+              fontSize: 10,
+              textTransform: 'uppercase',
+              letterSpacing: 1.2,
+              color: theme.textMuted,
+              fontWeight: '700',
+              marginBottom: 8,
+            }}
+          >
+            Moving
+          </Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            {moving.kind === 'folder' ? (
+              <FolderShape color={moving.color} size={34} />
+            ) : (
+              <DeckShape color={moving.color} emoji={moving.emoji} size={26} />
+            )}
+            <View style={{ flex: 1 }}>
+              <Text
+                style={{ fontFamily: theme.fonts.serifSemiBold, fontSize: 17, color: theme.text }}
+                numberOfLines={1}
+              >
+                {moving.name}
+              </Text>
+              <Text style={{ fontSize: 11.5, color: theme.textMuted, marginTop: 2 }} numberOfLines={1}>
+                from {fromPath.join(' › ')}
+              </Text>
+            </View>
+          </View>
+        </View>
+      )}
+
+      <View style={{ borderTopWidth: moving ? 1 : 0, borderTopColor: theme.border }} />
+
+      <View style={{ paddingHorizontal: 18, paddingTop: moving ? 12 : 18, paddingBottom: 10, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        {path.length > 1 ? (
+          <Pressable
+            onPress={goUp}
+            hitSlop={8}
+            style={{ width: 28, height: 28, borderRadius: 9, backgroundColor: theme.surfaceElevated, alignItems: 'center', justifyContent: 'center' }}
+          >
+            <ChevronLeft size={16} color={theme.text} strokeWidth={1.8} />
+          </Pressable>
+        ) : (
+          <Library size={18} color={theme.accent} strokeWidth={1.8} />
+        )}
         <Text
           style={{
-            fontSize: 10,
-            textTransform: 'uppercase',
-            letterSpacing: 1.2,
-            color: theme.textMuted,
-            fontWeight: '700',
-            marginBottom: 6,
+            fontFamily: theme.fonts.serifSemiBold,
+            fontSize: 17,
+            color: theme.text,
+            flex: 1,
           }}
+          numberOfLines={1}
         >
-          {movingDeckId ? 'Move to…' : 'Pick a folder'}
+          {here}
         </Text>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' }}>
-          {path.map((crumb, idx) => {
-            const isLast = idx === path.length - 1;
-            return (
-              <View key={crumb.id ?? 'root'} style={{ flexDirection: 'row', alignItems: 'center' }}>
-                <Pressable onPress={() => !isLast && popTo(crumb.id)}>
-                  <Text
-                    style={{
-                      fontFamily: theme.fonts.serifSemiBold,
-                      fontSize: isLast ? 20 : 14,
-                      color: isLast ? theme.text : theme.accent,
-                      fontWeight: isLast ? '600' : '700',
-                    }}
-                  >
-                    {crumb.name}
-                  </Text>
-                </Pressable>
-                {!isLast && (
-                  <ChevronRight size={12} color={theme.textTertiary} style={{ marginHorizontal: 4 }} />
-                )}
-              </View>
-            );
-          })}
-        </View>
       </View>
-
-      <View style={{ borderTopWidth: 1, borderTopColor: theme.border }} />
 
       {loading ? (
         <View style={{ paddingVertical: 40, alignItems: 'center' }}>
           <ActivityIndicator color={theme.accent} />
         </View>
       ) : (
-        <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 18, paddingTop: 8, paddingBottom: 8 }}>
+        <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 18, paddingBottom: 8 }}>
           {folders.length === 0 && (
             <View style={{ paddingVertical: 28, alignItems: 'center' }}>
-              <Library size={32} color={theme.textTertiary} strokeWidth={1.4} />
-              <Text style={{ color: theme.textMuted, fontSize: 13, textAlign: 'center', marginTop: 8 }}>
-                No subfolders here.
+              <Text style={{ color: theme.textMuted, fontSize: 13, textAlign: 'center', maxWidth: 220 }}>
+                No subfolders here. Use the button below to drop it in {here}.
               </Text>
             </View>
           )}
@@ -206,13 +257,23 @@ export function MoveToSheet({
         </Pressable>
         <Pressable
           onPress={confirm}
-          disabled={busy}
-          style={{ flex: 1.4, backgroundColor: theme.accent, borderRadius: 12, paddingVertical: 12, alignItems: 'center' }}
+          disabled={busy || sameAsCurrent}
+          style={{
+            flex: 1.4,
+            backgroundColor: sameAsCurrent ? theme.surfaceElevated : theme.accent,
+            borderRadius: 12,
+            paddingVertical: 12,
+            alignItems: 'center',
+            opacity: sameAsCurrent ? 0.55 : 1,
+          }}
         >
           {busy ? (
             <ActivityIndicator color={theme.bg} />
           ) : (
-            <Text style={{ color: theme.bg, fontWeight: '700', fontSize: 14 }} numberOfLines={1}>
+            <Text
+              style={{ color: sameAsCurrent ? theme.textMuted : theme.bg, fontWeight: '700', fontSize: 14 }}
+              numberOfLines={1}
+            >
               {buttonLabel}
             </Text>
           )}

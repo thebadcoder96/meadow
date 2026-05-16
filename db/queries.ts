@@ -198,6 +198,17 @@ export async function getDeckPath(id: string): Promise<{ id: string; name: strin
   return path;
 }
 
+export async function updateDeck(
+  id: string,
+  patch: { name?: string; color?: string; emoji?: string | null },
+): Promise<void> {
+  const set: Record<string, unknown> = { updatedAt: Date.now() };
+  if (patch.name !== undefined) set.name = patch.name;
+  if (patch.color !== undefined) set.color = patch.color;
+  if (patch.emoji !== undefined) set.emoji = patch.emoji;
+  await db.update(decks).set(set).where(eq(decks.id, id));
+}
+
 export async function moveDeck(id: string, newParentId: string | null): Promise<void> {
   if (newParentId === id) throw new Error('Cannot move a deck into itself (cycle).');
   const allDecks = await db.select().from(decks);

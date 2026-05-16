@@ -18,6 +18,7 @@ import {
   moveMemoryDeck,
   reorderMemoryDecks,
   updateMemoryCardSchedule,
+  updateMemoryDeck,
 } from './memoryStore';
 
 export async function listDecks(): Promise<(Deck & { dueCount: number; newCount: number; lastReviewedAt: number | null })[]> {
@@ -46,6 +47,13 @@ export async function getDeckPath(id: string) {
 
 export async function moveDeck(id: string, newParentId: string | null) {
   moveMemoryDeck(id, newParentId);
+}
+
+export async function updateDeck(
+  id: string,
+  patch: { name?: string; color?: string; emoji?: string | null },
+) {
+  updateMemoryDeck(id, patch);
 }
 
 export async function countDescendants(id: string) {

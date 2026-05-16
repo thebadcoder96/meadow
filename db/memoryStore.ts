@@ -137,6 +137,21 @@ export function listMemoryDueDecks(): (Deck & {
     .filter((d) => d.dueCount + d.newCount > 0);
 }
 
+export function updateMemoryDeck(
+  id: string,
+  patch: { name?: string; color?: string; emoji?: string | null },
+): void {
+  const deck = decks.get(id);
+  if (!deck) return;
+  decks.set(id, {
+    ...deck,
+    name: patch.name ?? deck.name,
+    color: patch.color ?? deck.color,
+    emoji: patch.emoji === undefined ? deck.emoji : patch.emoji,
+    updatedAt: Date.now(),
+  });
+}
+
 export function moveMemoryDeck(id: string, newParentId: string | null): void {
   const deck = decks.get(id);
   if (!deck) return;
