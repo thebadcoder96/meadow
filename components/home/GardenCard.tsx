@@ -15,6 +15,7 @@ export interface TodayDeck {
   dueCount: number;
   newCount: number;
   inProgress: boolean;
+  crumb?: string[];
 }
 
 interface Props {
@@ -99,12 +100,14 @@ function TodayDeckRow({ deck, isLast }: { deck: TodayDeck; isLast: boolean }) {
   const { theme } = useTheme();
   const router = useRouter();
   const label = deck.inProgress ? 'Resume' : 'Start';
-  const detail =
+  const counts =
     deck.newCount > 0 && deck.dueCount > 0
       ? `${deck.newCount} new · ${deck.dueCount} review`
       : deck.newCount > 0
         ? `${deck.newCount} new`
         : `${deck.dueCount} review`;
+  const crumbDisplay = deck.crumb && deck.crumb.length > 0 ? deck.crumb.slice(-2).join(' · ') : null;
+  const detail = crumbDisplay ? `${crumbDisplay}  ·  ${counts}` : counts;
 
   const onPress = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
@@ -147,7 +150,7 @@ function TodayDeckRow({ deck, isLast }: { deck: TodayDeck; isLast: boolean }) {
         >
           {deck.name}
         </Text>
-        <Text style={{ fontSize: 11.5, color: theme.textMuted, marginTop: 2 }}>{detail}</Text>
+        <Text style={{ fontSize: 11.5, color: theme.textMuted, marginTop: 2 }} numberOfLines={1}>{detail}</Text>
       </View>
 
       <View
