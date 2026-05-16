@@ -1,29 +1,20 @@
 import { useCallback, useMemo, useState } from 'react';
-import { View, Text, Pressable } from 'react-native';
+import { View, Text, Pressable, Modal } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect, useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
-import { FileUp, Plus } from 'lucide-react-native';
-import DraggableFlatList, { ScaleDecorator, type RenderItemParams } from 'react-native-draggable-flatlist';
+import { FileUp, FolderPlus } from 'lucide-react-native';
 import { useTheme } from '@/hooks/useTheme';
 import { Header } from '@/components/home/Header';
 import { VerseStrip } from '@/components/home/VerseStrip';
-import { DeckRow } from '@/components/home/DeckRow';
 import { GardenCard, type TodayDeck } from '@/components/home/GardenCard';
 import { BotanicalMotif } from '@/components/home/BotanicalMotif';
-import { listDecks, reorderDecks } from '@/db/queries';
+import { LibraryList, type LibraryItem } from '@/components/home/LibraryList';
+import { RowActionMenu } from '@/components/library/RowActionMenu';
+import { MoveToSheet } from '@/components/library/MoveToSheet';
+import { listChildren, listDueDecks, deleteDeck } from '@/db/queries';
 import { AnyHref } from '@/lib/router';
 import { useSettings } from '@/store/settings';
-
-interface HomeDeck {
-  id: string;
-  name: string;
-  emoji: string | null;
-  color: string;
-  dueCount: number;
-  newCount: number;
-  lastReviewedAt: number | null;
-}
 
 function startOfTodayMs(): number {
   const d = new Date();
@@ -31,95 +22,75 @@ function startOfTodayMs(): number {
   return d.getTime();
 }
 
+interface DueDeck extends TodayDeck {
+  lastReviewedAt: number | null;
+}
+
 export default function Home() {
   const { theme } = useTheme();
   const router = useRouter();
   const showEncouragement = useSettings((s) => s.showEncouragement);
-  const [decks, setDecks] = useState<HomeDeck[]>([]);
+  const [items, setItems] = useState<LibraryItem[]>([]);
+  const [dueDecks, setDueDecks] = useState<DueDeck[]>([]);
+  const [actionTarget, setActionTarget] = useState<LibraryItem | null>(null);
+  const [moveTarget, setMoveTarget] = useState<LibraryItem | null>(null);
 
   const refresh = useCallback(async () => {
-    const rows = await listDecks();
-    setDecks(
-      rows.map((r) => ({
+    const [children, due] = await Promise.all([listChildren(null), listDueDecks()]);
+    setItems(
+      children.map((r) => ({
         id: r.id,
         name: r.name,
-        emoji: r.emoji ?? null,
         color: r.color,
+        emoji: r.emoji ?? null,
+        kind: r.kind,
         dueCount: Number(r.dueCount ?? 0),
         newCount: Number(r.newCount ?? 0),
-        lastReviewedAt: r.lastReviewedAt,
+        childCount: Number(r.childCount ?? 0),
+      })),
+    );
+    setDueDecks(
+      due.map((d) => ({
+        id: d.id,
+        name: d.name,
+        emoji: d.emoji ?? null,
+        color: d.color,
+        dueCount: Number(d.dueCount ?? 0),
+        newCount: Number(d.newCount ?? 0),
+        inProgress: false,
+        crumb: d.crumb,
+        lastReviewedAt: d.lastReviewedAt,
       })),
     );
   }, []);
 
-  useFocusEffect(
-    useCallback(() => {
-      refresh();
-    }, [refresh]),
-  );
+  useFocusEffect(useCallback(() => { refresh(); }, [refresh]));
 
-  const totalDue = decks.reduce((s, d) => s + d.dueCount + d.newCount, 0);
-  const totalNew = decks.reduce((s, d) => s + d.newCount, 0);
-  const totalReview = decks.reduce((s, d) => s + d.dueCount, 0);
+  const totalDue = dueDecks.reduce((s, d) => s + d.dueCount + d.newCount, 0);
+  const totalNew = dueDecks.reduce((s, d) => s + d.newCount, 0);
+  const totalReview = dueDecks.reduce((s, d) => s + d.dueCount, 0);
   const estimatedMinutes = totalDue > 0 ? Math.max(1, Math.round(totalDue * 0.5)) : 0;
 
   const todayDecks = useMemo<TodayDeck[]>(() => {
     const todayStart = startOfTodayMs();
-    const decksWithWork = decks.filter((d) => d.dueCount + d.newCount > 0);
-    const decorated = decksWithWork.map((d) => ({
-      deck: d,
-      inProgress: d.lastReviewedAt != null && d.lastReviewedAt >= todayStart,
-    }));
-    decorated.sort((a, b) => {
-      if (a.inProgress !== b.inProgress) return a.inProgress ? -1 : 1;
-      if (a.inProgress && b.inProgress) {
-        return (b.deck.lastReviewedAt ?? 0) - (a.deck.lastReviewedAt ?? 0);
-      }
-      return 0;
-    });
-    return decorated.map(({ deck, inProgress }) => ({
-      id: deck.id,
-      name: deck.name,
-      emoji: deck.emoji,
-      color: deck.color,
-      dueCount: deck.dueCount,
-      newCount: deck.newCount,
-      inProgress,
-    }));
-  }, [decks]);
+    return [...dueDecks]
+      .map((d) => ({ ...d, inProgress: d.lastReviewedAt != null && d.lastReviewedAt >= todayStart }))
+      .sort((a, b) => {
+        if (a.inProgress !== b.inProgress) return a.inProgress ? -1 : 1;
+        if (a.inProgress && b.inProgress) return (b.lastReviewedAt ?? 0) - (a.lastReviewedAt ?? 0);
+        return 0;
+      });
+  }, [dueDecks]);
 
-  const openNewDeck = () => {
+  const openNewFolder = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    router.push('/deck/new' as AnyHref);
+    router.push('/folder/new' as AnyHref);
   };
 
   const openImport = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     router.push('/import' as AnyHref);
   };
-
-  const onDragEnd = async ({ data }: { data: HomeDeck[] }) => {
-    setDecks(data);
-    await reorderDecks(data.map((d) => d.id));
-  };
-
-  const renderDeckItem = ({ item, drag, isActive }: RenderItemParams<HomeDeck>) => (
-    <ScaleDecorator>
-      <DeckRow
-        id={item.id}
-        name={item.name}
-        emoji={item.emoji}
-        color={item.color}
-        dueCount={item.dueCount}
-        newCount={item.newCount}
-        onLongPress={() => {
-          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-          drag();
-        }}
-        isDragActive={isActive}
-      />
-    </ScaleDecorator>
-  );
 
   const renderHeader = () => (
     <>
@@ -129,48 +100,21 @@ export default function Home() {
         reviewCount={totalReview}
         estimatedMinutes={estimatedMinutes}
         todayDecks={todayDecks}
-        deckCount={decks.length}
+        deckCount={items.length}
       />
-
       {showEncouragement && <VerseStrip />}
-
-      <View
-        style={{
-          flexDirection: 'row',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          marginTop: 4,
-          marginBottom: 2,
-        }}
-      >
-        <Text
-          style={{
-            fontSize: 11,
-            textTransform: 'uppercase',
-            letterSpacing: 1.3,
-            color: theme.textMuted,
-            fontWeight: '700',
-          }}
-        >
-          Decks
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 4, marginBottom: 2 }}>
+        <Text style={{ fontSize: 11, textTransform: 'uppercase', letterSpacing: 1.3, color: theme.textMuted, fontWeight: '700' }}>
+          Library
         </Text>
-        {decks.length > 0 && (
+        {items.length > 0 && (
           <Pressable
-            onPress={openNewDeck}
-            accessibilityLabel="Create deck"
-            style={{
-              backgroundColor: theme.accentSoft,
-              minHeight: 38,
-              borderRadius: 13,
-              paddingHorizontal: 12,
-              flexDirection: 'row',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: 5,
-            }}
+            onPress={openNewFolder}
+            accessibilityLabel="Create folder"
+            style={{ backgroundColor: theme.accentSoft, minHeight: 38, borderRadius: 13, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 5 }}
           >
-            <Plus size={13} color={theme.accent} strokeWidth={2.2} />
-            <Text style={{ color: theme.accent, fontSize: 13, fontWeight: '700' }}>New deck</Text>
+            <FolderPlus size={14} color={theme.accent} strokeWidth={2} />
+            <Text style={{ color: theme.accent, fontSize: 13, fontWeight: '700' }}>New folder</Text>
           </Pressable>
         )}
       </View>
@@ -180,53 +124,22 @@ export default function Home() {
   const renderEmpty = () => (
     <View style={{ paddingVertical: 28, alignItems: 'center' }}>
       <BotanicalMotif kind="sunflower" size={86} opacity={0.95} />
-      <Text
-        style={{
-          color: theme.text,
-          fontFamily: theme.fonts.serifSemiBold,
-          fontSize: 24,
-          textAlign: 'center',
-          marginTop: 2,
-          marginBottom: 6,
-        }}
-      >
-        Start with one deck.
+      <Text style={{ color: theme.text, fontFamily: theme.fonts.serifSemiBold, fontSize: 24, textAlign: 'center', marginTop: 2, marginBottom: 6 }}>
+        Start with a folder for this week.
       </Text>
-      <Text
-        style={{
-          color: theme.textMuted,
-          textAlign: 'center',
-          marginBottom: 18,
-          lineHeight: 21,
-          maxWidth: 292,
-          fontSize: 13.5,
-        }}
-      >
-        Make a class deck, then add a few NBME-style questions and test the full loop.
+      <Text style={{ color: theme.textMuted, textAlign: 'center', marginBottom: 18, lineHeight: 21, maxWidth: 292, fontSize: 13.5 }}>
+        Make a folder, then import lecture decks into it.
       </Text>
       <Pressable
-        onPress={openNewDeck}
-        style={{
-          backgroundColor: theme.accent,
-          paddingVertical: 12,
-          paddingHorizontal: 22,
-          borderRadius: 14,
-          marginBottom: 10,
-        }}
+        onPress={openNewFolder}
+        style={{ backgroundColor: theme.accent, paddingVertical: 12, paddingHorizontal: 22, borderRadius: 14, marginBottom: 10, flexDirection: 'row', alignItems: 'center', gap: 7 }}
       >
-        <Text style={{ color: theme.bg, fontWeight: '700', fontSize: 14 }}>Create your first deck</Text>
+        <FolderPlus size={15} color={theme.bg} />
+        <Text style={{ color: theme.bg, fontWeight: '700', fontSize: 14 }}>New folder</Text>
       </Pressable>
       <Pressable
         onPress={openImport}
-        style={{
-          backgroundColor: theme.accentSoft,
-          paddingVertical: 11,
-          paddingHorizontal: 18,
-          borderRadius: 14,
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: 7,
-        }}
+        style={{ backgroundColor: theme.accentSoft, paddingVertical: 11, paddingHorizontal: 18, borderRadius: 14, flexDirection: 'row', alignItems: 'center', gap: 7 }}
       >
         <FileUp size={15} color={theme.accent} strokeWidth={2} />
         <Text style={{ color: theme.accent, fontWeight: '700', fontSize: 14 }}>Import from Claude</Text>
@@ -234,22 +147,53 @@ export default function Home() {
     </View>
   );
 
+  const actions = actionTarget
+    ? [
+        { label: 'Move to…', onPress: () => setMoveTarget(actionTarget) },
+        {
+          label: 'Delete',
+          destructive: true,
+          onPress: async () => {
+            await deleteDeck(actionTarget.id);
+            refresh();
+          },
+        },
+      ]
+    : [];
+
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: theme.bg }}>
       <View style={{ flex: 1, paddingHorizontal: 20, paddingBottom: 18 }}>
         <Header />
-        <DraggableFlatList
-          data={decks}
-          keyExtractor={(item) => item.id}
-          renderItem={renderDeckItem}
-          onDragEnd={onDragEnd}
-          ListHeaderComponent={renderHeader}
-          ListEmptyComponent={renderEmpty}
-          contentContainerStyle={{ paddingBottom: 42 }}
-          showsVerticalScrollIndicator={false}
-          activationDistance={12}
+        <LibraryList
+          parentId={null}
+          items={items}
+          onItemsChange={setItems}
+          onRowAction={setActionTarget}
+          ListHeaderComponent={renderHeader()}
+          ListEmptyComponent={renderEmpty()}
         />
       </View>
+      <RowActionMenu
+        visible={!!actionTarget}
+        title={actionTarget?.name ?? ''}
+        actions={actions}
+        onClose={() => setActionTarget(null)}
+      />
+      <Modal visible={!!moveTarget} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setMoveTarget(null)}>
+        {moveTarget && (
+          <MoveToSheet
+            movingDeckId={moveTarget.id}
+            excludeIds={[]}
+            initialParentId={null}
+            onClose={() => setMoveTarget(null)}
+            onSelect={() => {
+              setMoveTarget(null);
+              refresh();
+            }}
+          />
+        )}
+      </Modal>
     </SafeAreaView>
   );
 }
