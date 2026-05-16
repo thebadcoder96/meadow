@@ -4,7 +4,7 @@ import { useRouter } from 'expo-router';
 import { useTheme } from '@/hooks/useTheme';
 import { AnyHref } from '@/lib/router';
 import * as Haptics from 'expo-haptics';
-import { DeckIcon } from '@/components/DeckIcon';
+import { DeckShape } from '@/components/library/DeckShape';
 
 interface Props {
   id: string;
@@ -16,15 +16,6 @@ interface Props {
   onLongPress?: () => void;
   isDragActive?: boolean;
   onOverflow?: () => void;
-}
-
-function hexToTint(hex: string, alpha: number) {
-  const value = hex.replace('#', '');
-  if (value.length !== 6) return `rgba(85, 120, 93, ${alpha})`;
-  const r = parseInt(value.slice(0, 2), 16);
-  const g = parseInt(value.slice(2, 4), 16);
-  const b = parseInt(value.slice(4, 6), 16);
-  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 }
 
 export function DeckRow({ id, name, emoji, color, dueCount, newCount, onLongPress, isDragActive, onOverflow }: Props) {
@@ -45,7 +36,7 @@ export function DeckRow({ id, name, emoji, color, dueCount, newCount, onLongPres
       style={{
         flexDirection: 'row',
         alignItems: 'center',
-        gap: 12,
+        gap: 14,
         paddingVertical: 13,
         paddingHorizontal: isDragActive ? 12 : 0,
         borderBottomWidth: isDragActive ? 0 : 1,
@@ -61,20 +52,7 @@ export function DeckRow({ id, name, emoji, color, dueCount, newCount, onLongPres
         elevation: isDragActive ? 6 : 0,
       }}
     >
-      <View
-        style={{
-          width: 42,
-          height: 42,
-          borderRadius: 14,
-          backgroundColor: hexToTint(color, 0.16),
-          borderWidth: 1,
-          borderColor: hexToTint(color, 0.34),
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
-      >
-        <DeckIcon name={emoji} color={color} size={20} />
-      </View>
+      <DeckShape color={color} emoji={emoji} size={32} />
 
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text style={{ fontFamily: theme.fonts.serifMedium, fontSize: 18, color: theme.text }} numberOfLines={1}>

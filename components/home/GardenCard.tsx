@@ -4,7 +4,8 @@ import { Play } from 'lucide-react-native';
 import { useTheme } from '@/hooks/useTheme';
 import { AnyHref } from '@/lib/router';
 import { BotanicalMotif, type BotanicalMotifKind } from './BotanicalMotif';
-import { DeckIcon } from '@/components/DeckIcon';
+import { DeckShape } from '@/components/library/DeckShape';
+import { CornerVine } from '@/components/library/CornerVine';
 import * as Haptics from 'expo-haptics';
 
 export interface TodayDeck {
@@ -87,15 +88,6 @@ function getTodayState(totalDue: number, newCount: number, reviewCount: number, 
   };
 }
 
-function hexToTint(hex: string, alpha: number) {
-  const value = hex.replace('#', '');
-  if (value.length !== 6) return `rgba(85, 120, 93, ${alpha})`;
-  const r = parseInt(value.slice(0, 2), 16);
-  const g = parseInt(value.slice(2, 4), 16);
-  const b = parseInt(value.slice(4, 6), 16);
-  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
-}
-
 function TodayDeckRow({ deck, isLast }: { deck: TodayDeck; isLast: boolean }) {
   const { theme } = useTheme();
   const router = useRouter();
@@ -128,20 +120,7 @@ function TodayDeckRow({ deck, isLast }: { deck: TodayDeck; isLast: boolean }) {
         marginBottom: isLast ? 0 : 0,
       }}
     >
-      <View
-        style={{
-          width: 34,
-          height: 34,
-          borderRadius: 11,
-          backgroundColor: hexToTint(deck.color, 0.16),
-          borderWidth: 1,
-          borderColor: hexToTint(deck.color, 0.34),
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
-      >
-        <DeckIcon name={deck.emoji} color={deck.color} size={16} />
-      </View>
+      <DeckShape color={deck.color} emoji={deck.emoji} size={24} />
 
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text
@@ -239,6 +218,7 @@ export function GardenCard({ totalDue, newCount, reviewCount, estimatedMinutes, 
           {deckCount > 0 ? 'Open a deck anytime to practice all cards.' : 'Create a deck or import a Meadow file to begin.'}
         </Text>
       )}
+      <CornerVine motif="cornerVineA" size={64} opacity={0.18} />
     </View>
   );
 }

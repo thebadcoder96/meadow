@@ -1,9 +1,10 @@
 import { View, Text, Pressable } from 'react-native';
-import { ChevronRight, MoreHorizontal, Folder } from 'lucide-react-native';
+import { ChevronRight, MoreHorizontal } from 'lucide-react-native';
 import { useRouter } from 'expo-router';
 import { useTheme } from '@/hooks/useTheme';
 import { AnyHref } from '@/lib/router';
 import * as Haptics from 'expo-haptics';
+import { FolderShape } from '@/components/library/FolderShape';
 
 interface Props {
   id: string;
@@ -14,15 +15,6 @@ interface Props {
   onLongPress?: () => void;
   isDragActive?: boolean;
   onOverflow?: () => void;
-}
-
-function hexToTint(hex: string, alpha: number) {
-  const value = hex.replace('#', '');
-  if (value.length !== 6) return `rgba(85, 120, 93, ${alpha})`;
-  const r = parseInt(value.slice(0, 2), 16);
-  const g = parseInt(value.slice(2, 4), 16);
-  const b = parseInt(value.slice(4, 6), 16);
-  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 }
 
 export function FolderRow({ id, name, color, childCount, dueCount, onLongPress, isDragActive, onOverflow }: Props) {
@@ -44,7 +36,7 @@ export function FolderRow({ id, name, color, childCount, dueCount, onLongPress, 
       style={{
         flexDirection: 'row',
         alignItems: 'center',
-        gap: 12,
+        gap: 14,
         paddingVertical: 13,
         paddingHorizontal: isDragActive ? 12 : 0,
         borderBottomWidth: isDragActive ? 0 : 1,
@@ -60,20 +52,7 @@ export function FolderRow({ id, name, color, childCount, dueCount, onLongPress, 
         elevation: isDragActive ? 6 : 0,
       }}
     >
-      <View
-        style={{
-          width: 42,
-          height: 42,
-          borderRadius: 14,
-          backgroundColor: hexToTint(color, 0.18),
-          borderWidth: 1,
-          borderColor: hexToTint(color, 0.38),
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
-      >
-        <Folder size={20} color={color} strokeWidth={1.8} fill={hexToTint(color, 0.34)} />
-      </View>
+      <FolderShape color={color} size={40} />
 
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text style={{ fontFamily: theme.fonts.serifMedium, fontSize: 18, color: theme.text }} numberOfLines={1}>
