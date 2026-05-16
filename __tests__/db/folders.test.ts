@@ -4,6 +4,7 @@ import {
   getMemoryDeckPath,
   listMemoryChildren,
   listMemoryDueDecks,
+  moveMemoryDeck,
   __resetMemoryForTests,
 } from '@/db/memoryStore';
 
@@ -42,6 +43,44 @@ describe('listMemoryDueDecks', () => {
   test('excludes folders even if they technically have no cards', () => {
     const folder = createMemoryDeck({ name: 'Empty', color: '#000', kind: 'folder' });
     expect(listMemoryDueDecks().find((d) => d.id === folder)).toBeUndefined();
+  });
+});
+
+describe('moveMemoryDeck', () => {
+  beforeEach(() => __resetMemoryForTests());
+
+  test('updates parentId and appends to end of new parent', () => {
+    const week = createMemoryDeck({ name: 'Wk 1', color: '#000', kind: 'folder' });
+    const a = createMemoryDeck({ name: 'A', color: '#000', parentId: week });
+    const b = createMemoryDeck({ name: 'B', color: '#000', parentId: week });
+    const loose = createMemoryDeck({ name: 'Loose', color: '#000' });
+
+    moveMemoryDeck(loose, week);
+
+    const children = listMemoryChildren(week);
+    expect(children.map((d) => d.id)).toContain(loose);
+    const looseAfter = children.find((d) => d.id === loose)!;
+    const others = children.filter((d) => d.id !== loose);
+    for (const o of others) expect(looseAfter.sortIndex).toBeGreaterThan(o.sortIndex);
+  });
+
+  test('throws when moving a folder into its own descendant', () => {
+    const top = createMemoryDeck({ name: 'Top', color: '#000', kind: 'folder' });
+    const mid = createMemoryDeck({ name: 'Mid', color: '#000', kind: 'folder', parentId: top });
+    expect(() => moveMemoryDeck(top, mid)).toThrow(/cycle|loop|descendant/i);
+  });
+
+  test('throws when moving a deck into itself', () => {
+    const a = createMemoryDeck({ name: 'A', color: '#000', kind: 'folder' });
+    expect(() => moveMemoryDeck(a, a)).toThrow(/cycle|loop|self/i);
+  });
+
+  test('null parent moves to root', () => {
+    const folder = createMemoryDeck({ name: 'F', color: '#000', kind: 'folder' });
+    const child = createMemoryDeck({ name: 'C', color: '#000', parentId: folder });
+    moveMemoryDeck(child, null);
+    const childAfter = [...listMemoryChildren(null)].find((d) => d.id === child);
+    expect(childAfter).toBeDefined();
   });
 });
 

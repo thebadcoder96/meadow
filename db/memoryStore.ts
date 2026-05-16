@@ -137,6 +137,36 @@ export function listMemoryDueDecks(): (Deck & {
     .filter((d) => d.dueCount + d.newCount > 0);
 }
 
+export function moveMemoryDeck(id: string, newParentId: string | null): void {
+  const deck = decks.get(id);
+  if (!deck) return;
+
+  if (newParentId === id) throw new Error('Cannot move a deck into itself (cycle).');
+
+  if (newParentId != null) {
+    let walker: string | null | undefined = newParentId;
+    while (walker) {
+      if (walker === id) throw new Error('Cannot move a folder into its own descendant (loop).');
+      const next: Deck | undefined = decks.get(walker);
+      walker = next?.parentId ?? null;
+    }
+  }
+
+  let maxSibling = -1;
+  for (const d of decks.values()) {
+    if ((d.parentId ?? null) === newParentId && d.id !== id) {
+      if (d.sortIndex > maxSibling) maxSibling = d.sortIndex;
+    }
+  }
+
+  decks.set(id, {
+    ...deck,
+    parentId: newParentId,
+    sortIndex: maxSibling + 1,
+    updatedAt: Date.now(),
+  });
+}
+
 export function getMemoryDeckPath(id: string): { id: string; name: string }[] {
   const path: { id: string; name: string }[] = [];
   let current = decks.get(id);
