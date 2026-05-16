@@ -6,6 +6,13 @@ const cards = new Map<string, Card>();
 const reviews = new Map<string, Review>();
 const settings = new Map<string, string>();
 
+export function __resetMemoryForTests() {
+  decks.clear();
+  cards.clear();
+  reviews.clear();
+  settings.clear();
+}
+
 export function readMemorySetting(key: string): string | undefined {
   return settings.get(key);
 }
@@ -36,6 +43,37 @@ export function listMemoryDecks(): (Deck & { dueCount: number; newCount: number;
         dueCount: deckCards.filter((card) => Number(card.due) <= now && Number(card.state) !== 0).length,
         newCount: deckCards.filter((card) => Number(card.state) === 0).length,
         lastReviewedAt,
+      };
+    });
+}
+
+export function listMemoryChildren(
+  parentId: string | null,
+): (Deck & { dueCount: number; newCount: number; lastReviewedAt: number | null; childCount: number })[] {
+  const now = Date.now();
+  return [...decks.values()]
+    .filter((d) => (d.parentId ?? null) === parentId)
+    .sort(
+      (a, b) =>
+        a.sortIndex - b.sortIndex ||
+        b.updatedAt - a.updatedAt ||
+        b.createdAt - a.createdAt,
+    )
+    .map((deck) => {
+      const deckCards = [...cards.values()].filter((card) => card.deckId === deck.id);
+      let lastReviewedAt: number | null = null;
+      for (const card of deckCards) {
+        if (card.lastReview != null && (lastReviewedAt == null || card.lastReview > lastReviewedAt)) {
+          lastReviewedAt = card.lastReview;
+        }
+      }
+      const childCount = [...decks.values()].filter((d) => d.parentId === deck.id).length;
+      return {
+        ...deck,
+        dueCount: deckCards.filter((c) => Number(c.due) <= now && Number(c.state) !== 0).length,
+        newCount: deckCards.filter((c) => Number(c.state) === 0).length,
+        lastReviewedAt,
+        childCount,
       };
     });
 }
