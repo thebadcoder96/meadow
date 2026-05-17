@@ -79,8 +79,8 @@ export default function ImportDeck() {
   const [samplesOpen, setSamplesOpen] = useState(false);
   const [errorAlert, setErrorAlert] = useState<{ title: string; body: string } | null>(null);
 
-  const emptyMotif = useRandomMotif(['openingTulip', 'sprig', 'rosebud', 'lavender', 'lily', 'importGreeting']);
-  const cornerMotif = useRandomMotif(['cornerVineA', 'cornerVineB', 'cornerFern', 'vine']);
+  const emptyMotif = useRandomMotif(['openingTulip', 'rosebud', 'lily', 'importGreeting', 'sunflower']);
+  const cornerMotif = useRandomMotif(['cornerVineA', 'cornerVineB', 'cornerFern']);
 
   useEffect(() => {
     if (!targetParentId) {
@@ -242,8 +242,8 @@ export default function ImportDeck() {
             </View>
           ) : !preview ? (
             <View>
-              <View style={{ alignItems: 'center', marginVertical: 18 }}>
-                <BotanicalMotif kind={emptyMotif} size={88} opacity={0.92} />
+              <View style={{ alignItems: 'center', marginTop: 8, marginBottom: 18 }}>
+                <BotanicalMotif kind={emptyMotif} size={124} opacity={0.94} />
               </View>
               <Text style={{ fontFamily: theme.fonts.serifSemiBold, fontSize: 28, lineHeight: 32, color: theme.text, textAlign: 'center', marginBottom: 6 }}>
                 Import a deck.

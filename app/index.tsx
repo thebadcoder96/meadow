@@ -258,7 +258,7 @@ export default function Home() {
         visible={!!deleteTarget}
         title={deleteTarget ? `Delete "${deleteTarget.name}"?` : ''}
         body={deleteBody}
-        motif={deleteTarget?.kind === 'folder' ? 'fallingLeaves' : 'leavingPetal'}
+        motif="fallingLeaves"
         circleTone="destructive"
         layout="stacked"
         cornerMotif="cornerFern"

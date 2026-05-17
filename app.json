@@ -3,20 +3,77 @@
     "name": "meadow",
     "slug": "meadow",
     "scheme": "meadow",
-    "version": "0.1.0",
+    "version": "0.2.0",
     "orientation": "portrait",
+    "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#FDF8EE"
+    },
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "com.mishal.meadow"
+      "bundleIdentifier": "com.mishal.meadow",
+      "buildNumber": "1",
+      "icon": "./assets/icon.png",
+      "config": {
+        "usesNonExemptEncryption": false
+      },
+      "infoPlist": {
+        "LSSupportsOpeningDocumentsInPlace": true,
+        "CFBundleDocumentTypes": [
+          {
+            "CFBundleTypeName": "Meadow Card Pack",
+            "LSItemContentTypes": [
+              "com.mishal.meadow.deck"
+            ],
+            "CFBundleTypeRole": "Editor",
+            "LSHandlerRank": "Owner"
+          }
+        ],
+        "UTExportedTypeDeclarations": [
+          {
+            "UTTypeIdentifier": "com.mishal.meadow.deck",
+            "UTTypeConformsTo": [
+              "public.json"
+            ],
+            "UTTypeDescription": "Meadow card pack",
+            "UTTypeTagSpecification": {
+              "public.filename-extension": [
+                "meadow"
+              ],
+              "public.mime-type": [
+                "application/json"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#FDF8EE"
+      }
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
     },
     "plugins": [
       "expo-router",
-      "expo-sqlite"
+      "expo-sqlite",
+      "expo-document-picker"
     ],
     "experiments": {
       "typedRoutes": true
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "5125c1e8-baa0-4718-bf25-4d960757e749"
+      }
     }
   }
 }
