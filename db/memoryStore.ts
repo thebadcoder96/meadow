@@ -47,9 +47,19 @@ export function listMemoryDecks(): (Deck & { dueCount: number; newCount: number;
     });
 }
 
+export function rescueMemoryOrphans(): void {
+  const ids = new Set([...decks.values()].map((d) => d.id));
+  for (const d of decks.values()) {
+    if (d.parentId != null && !ids.has(d.parentId)) {
+      decks.set(d.id, { ...d, parentId: null, updatedAt: Date.now() });
+    }
+  }
+}
+
 export function listMemoryChildren(
   parentId: string | null,
 ): (Deck & { dueCount: number; newCount: number; lastReviewedAt: number | null; childCount: number })[] {
+  if (parentId == null) rescueMemoryOrphans();
   const now = Date.now();
   return [...decks.values()]
     .filter((d) => (d.parentId ?? null) === parentId)
@@ -112,6 +122,7 @@ export function listMemoryDueDecks(): (Deck & {
   lastReviewedAt: number | null;
   crumb: string[];
 })[] {
+  rescueMemoryOrphans();
   const now = Date.now();
   const allDecks = [...decks.values()];
   return allDecks

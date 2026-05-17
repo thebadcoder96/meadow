@@ -16,6 +16,7 @@ import {
   listMemoryDecks,
   listMemoryDueDecks,
   moveMemoryDeck,
+  rescueMemoryOrphans,
   reorderMemoryDecks,
   updateMemoryCardSchedule,
   updateMemoryDeck,
@@ -54,6 +55,10 @@ export async function updateDeck(
   patch: { name?: string; color?: string; emoji?: string | null },
 ) {
   updateMemoryDeck(id, patch);
+}
+
+export async function rescueOrphans() {
+  rescueMemoryOrphans();
 }
 
 export async function countDescendants(id: string) {

@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
-import { View, Text, Pressable, ScrollView, ActivityIndicator } from 'react-native';
-import { ChevronLeft, ChevronRight, Library } from 'lucide-react-native';
+import { View, Text, Pressable, ScrollView, ActivityIndicator, Modal } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { ChevronLeft, ChevronRight, Library, X } from 'lucide-react-native';
 import * as Haptics from 'expo-haptics';
 import { useTheme } from '@/hooks/useTheme';
 import { listChildren, moveDeck, getDeckPath } from '@/db/queries';
-import { CenteredOverlay } from './CenteredOverlay';
 import { FolderShape } from './FolderShape';
 import { DeckShape } from './DeckShape';
 import { CornerVine } from './CornerVine';
@@ -26,9 +26,7 @@ interface MovingPreview {
 
 interface Props {
   visible?: boolean;
-  /** When provided + with `moving`, this sheet performs the actual moveDeck. Omit for picker-only. */
   movingDeckId?: string;
-  /** Preview info for the item being moved. Required when movingDeckId is set, for the header. */
   moving?: MovingPreview;
   excludeIds?: string[];
   initialParentId: string | null;
@@ -96,11 +94,15 @@ export function MoveToSheet({
     setCurrentParent(id);
   };
 
-  const goUp = () => {
-    if (path.length <= 1) return;
+  const popTo = (id: string | null) => {
     Haptics.selectionAsync();
-    setCurrentParent(path[path.length - 2]?.id ?? null);
+    setCurrentParent(id);
   };
+
+  const here = path[path.length - 1]?.name ?? 'Library';
+  const sameAsCurrent = moving ? currentParent === moving.fromParentId : false;
+  const buttonLabel = confirmLabel ?? (sameAsCurrent ? 'Already here' : `Move to ${here}`);
+  const disabledSet = new Set([...(movingDeckId ? [movingDeckId] : []), ...excludeIds]);
 
   const confirm = async () => {
     if (busy || sameAsCurrent) return;
@@ -117,169 +119,252 @@ export function MoveToSheet({
     onSelect(currentParent);
   };
 
-  const disabledSet = new Set([...(movingDeckId ? [movingDeckId] : []), ...excludeIds]);
-  const here = path[path.length - 1]?.name ?? 'Library';
-  const sameAsCurrent = moving ? currentParent === moving.fromParentId : false;
-  const buttonLabel = confirmLabel ?? (sameAsCurrent ? 'Already here' : `Move to ${here}`);
-
   return (
-    <CenteredOverlay
+    <Modal
       visible={visible}
-      onDismiss={onClose}
-      cardStyle={{ maxWidth: 380, maxHeight: '82%', paddingHorizontal: 0, paddingVertical: 0 }}
+      animationType="slide"
+      presentationStyle="pageSheet"
+      onRequestClose={onClose}
     >
-      {moving && (
-        <View style={{ paddingHorizontal: 18, paddingTop: 18, paddingBottom: 14 }}>
-          <Text
+      <SafeAreaView style={{ flex: 1, backgroundColor: theme.bg }}>
+        <View style={{ flex: 1, overflow: 'hidden' }}>
+          <View
             style={{
-              fontSize: 10,
-              textTransform: 'uppercase',
-              letterSpacing: 1.2,
-              color: theme.textMuted,
-              fontWeight: '700',
-              marginBottom: 8,
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              paddingHorizontal: 16,
+              paddingTop: 12,
+              paddingBottom: 12,
             }}
           >
-            Moving
-          </Text>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-            {moving.kind === 'folder' ? (
-              <FolderShape color={moving.color} size={34} />
-            ) : (
-              <DeckShape color={moving.color} emoji={moving.emoji} size={26} />
-            )}
-            <View style={{ flex: 1 }}>
-              <Text
-                style={{ fontFamily: theme.fonts.serifSemiBold, fontSize: 17, color: theme.text }}
-                numberOfLines={1}
-              >
-                {moving.name}
-              </Text>
-              <Text style={{ fontSize: 11.5, color: theme.textMuted, marginTop: 2 }} numberOfLines={1}>
-                from {fromPath.join(' › ')}
-              </Text>
-            </View>
+            <Pressable
+              onPress={onClose}
+              style={{
+                width: 38,
+                height: 38,
+                borderRadius: 12,
+                backgroundColor: theme.surfaceElevated,
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+              accessibilityLabel="Close"
+            >
+              <X size={20} color={theme.text} strokeWidth={1.8} />
+            </Pressable>
+            <Text style={{ fontFamily: theme.fonts.serifSemiBold, fontSize: 18, color: theme.text }}>
+              {movingDeckId ? 'Move to' : 'Pick folder'}
+            </Text>
+            <View style={{ width: 38 }} />
           </View>
-        </View>
-      )}
 
-      <View style={{ borderTopWidth: moving ? 1 : 0, borderTopColor: theme.border }} />
-
-      <View style={{ paddingHorizontal: 18, paddingTop: moving ? 12 : 18, paddingBottom: 10, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        {path.length > 1 ? (
-          <Pressable
-            onPress={goUp}
-            hitSlop={8}
-            style={{ width: 28, height: 28, borderRadius: 9, backgroundColor: theme.surfaceElevated, alignItems: 'center', justifyContent: 'center' }}
-          >
-            <ChevronLeft size={16} color={theme.text} strokeWidth={1.8} />
-          </Pressable>
-        ) : (
-          <Library size={18} color={theme.accent} strokeWidth={1.8} />
-        )}
-        <Text
-          style={{
-            fontFamily: theme.fonts.serifSemiBold,
-            fontSize: 17,
-            color: theme.text,
-            flex: 1,
-          }}
-          numberOfLines={1}
-        >
-          {here}
-        </Text>
-      </View>
-
-      {loading ? (
-        <View style={{ paddingVertical: 40, alignItems: 'center' }}>
-          <ActivityIndicator color={theme.accent} />
-        </View>
-      ) : (
-        <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 18, paddingBottom: 8 }}>
-          {folders.length === 0 && (
-            <View style={{ paddingVertical: 28, alignItems: 'center' }}>
-              <Text style={{ color: theme.textMuted, fontSize: 13, textAlign: 'center', maxWidth: 220 }}>
-                No subfolders here. Use the button below to drop it in {here}.
-              </Text>
-            </View>
-          )}
-          {folders.map((f, idx) => {
-            const disabled = disabledSet.has(f.id);
-            const isLast = idx === folders.length - 1;
-            return (
-              <Pressable
-                key={f.id}
-                onPress={() => !disabled && enterFolder(f.id)}
-                disabled={disabled}
+          {moving && (
+            <View style={{ paddingHorizontal: 20, paddingBottom: 12 }}>
+              <View
                 style={{
                   flexDirection: 'row',
                   alignItems: 'center',
-                  gap: 14,
+                  gap: 12,
+                  backgroundColor: theme.surfaceElevated,
+                  borderRadius: 14,
                   paddingVertical: 12,
-                  borderBottomWidth: isLast ? 0 : 1,
-                  borderBottomColor: theme.border,
-                  opacity: disabled ? 0.4 : 1,
+                  paddingHorizontal: 14,
                 }}
               >
-                <FolderShape color={f.color} size={34} />
+                {moving.kind === 'folder' ? (
+                  <FolderShape color={moving.color} size={36} />
+                ) : (
+                  <DeckShape color={moving.color} emoji={moving.emoji} size={28} />
+                )}
                 <View style={{ flex: 1 }}>
                   <Text
-                    style={{ fontFamily: theme.fonts.serifMedium, fontSize: 16, color: theme.text }}
+                    style={{ fontFamily: theme.fonts.serifSemiBold, fontSize: 17, color: theme.text }}
                     numberOfLines={1}
                   >
-                    {f.name}
+                    {moving.name}
                   </Text>
-                  {disabled ? (
-                    <Text style={{ fontSize: 11, color: theme.textTertiary, marginTop: 2 }}>
-                      would create a loop
+                  <Text style={{ fontSize: 12, color: theme.textMuted, marginTop: 2 }} numberOfLines={1}>
+                    from {fromPath.join(' › ')}
+                  </Text>
+                </View>
+              </View>
+            </View>
+          )}
+
+          <View
+            style={{
+              paddingHorizontal: 20,
+              paddingTop: moving ? 4 : 14,
+              paddingBottom: 8,
+              flexDirection: 'row',
+              alignItems: 'center',
+              flexWrap: 'wrap',
+            }}
+          >
+            {path.map((crumb, idx) => {
+              const isLast = idx === path.length - 1;
+              return (
+                <View key={crumb.id ?? 'root'} style={{ flexDirection: 'row', alignItems: 'center' }}>
+                  <Pressable onPress={() => !isLast && popTo(crumb.id)}>
+                    <Text
+                      style={{
+                        fontSize: 12,
+                        textTransform: 'uppercase',
+                        letterSpacing: 0.7,
+                        fontWeight: '700',
+                        color: isLast ? theme.text : theme.accent,
+                      }}
+                    >
+                      {crumb.name}
                     </Text>
-                  ) : (
-                    f.childCount > 0 && (
-                      <Text style={{ fontSize: 11.5, color: theme.textMuted, marginTop: 2 }}>
-                        {f.childCount} {f.childCount === 1 ? 'item' : 'items'}
-                      </Text>
-                    )
+                  </Pressable>
+                  {!isLast && (
+                    <ChevronRight size={11} color={theme.textTertiary} style={{ marginHorizontal: 4 }} />
                   )}
                 </View>
-                <ChevronRight size={15} color={theme.textTertiary} />
-              </Pressable>
-            );
-          })}
-        </ScrollView>
-      )}
+              );
+            })}
+          </View>
 
-      <View style={{ borderTopWidth: 1, borderTopColor: theme.border, padding: 14, gap: 8, flexDirection: 'row' }}>
-        <Pressable
-          onPress={onClose}
-          style={{ flex: 1, backgroundColor: theme.surfaceElevated, borderRadius: 12, paddingVertical: 12, alignItems: 'center' }}
-        >
-          <Text style={{ color: theme.textMuted, fontWeight: '700', fontSize: 14 }}>Cancel</Text>
-        </Pressable>
-        <Pressable
-          onPress={confirm}
-          disabled={busy || sameAsCurrent}
-          style={{
-            flex: 1.4,
-            backgroundColor: sameAsCurrent ? theme.surfaceElevated : theme.accent,
-            borderRadius: 12,
-            paddingVertical: 12,
-            alignItems: 'center',
-            opacity: sameAsCurrent ? 0.55 : 1,
-          }}
-        >
-          {busy ? (
-            <ActivityIndicator color={theme.bg} />
+          {loading ? (
+            <View style={{ paddingVertical: 40, alignItems: 'center' }}>
+              <ActivityIndicator color={theme.accent} />
+            </View>
           ) : (
-            <Text
-              style={{ color: sameAsCurrent ? theme.textMuted : theme.bg, fontWeight: '700', fontSize: 14 }}
-              numberOfLines={1}
-            >
-              {buttonLabel}
-            </Text>
+            <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 12 }}>
+              {path.length > 1 && (
+                <Pressable
+                  onPress={() => popTo(path[path.length - 2]?.id ?? null)}
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 12,
+                    paddingVertical: 12,
+                    borderBottomWidth: 1,
+                    borderBottomColor: theme.border,
+                  }}
+                >
+                  <View
+                    style={{
+                      width: 34,
+                      height: 34,
+                      borderRadius: 10,
+                      backgroundColor: theme.surfaceElevated,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
+                  >
+                    <ChevronLeft size={18} color={theme.text} strokeWidth={1.8} />
+                  </View>
+                  <Text style={{ fontFamily: theme.fonts.serifMedium, fontSize: 15, color: theme.textMuted }}>
+                    Back to {path[path.length - 2]?.name ?? 'Library'}
+                  </Text>
+                </Pressable>
+              )}
+              {folders.length === 0 ? (
+                <View style={{ paddingVertical: 36, alignItems: 'center' }}>
+                  <Library size={32} color={theme.textTertiary} strokeWidth={1.4} />
+                  <Text
+                    style={{ color: theme.textMuted, fontSize: 13, textAlign: 'center', marginTop: 8, maxWidth: 260 }}
+                  >
+                    No subfolders here. Tap “{buttonLabel}” to drop it in {here}.
+                  </Text>
+                </View>
+              ) : (
+                folders.map((f, idx) => {
+                  const disabled = disabledSet.has(f.id);
+                  const isLast = idx === folders.length - 1;
+                  return (
+                    <Pressable
+                      key={f.id}
+                      onPress={() => !disabled && enterFolder(f.id)}
+                      disabled={disabled}
+                      style={{
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        gap: 14,
+                        paddingVertical: 13,
+                        borderBottomWidth: isLast ? 0 : 1,
+                        borderBottomColor: theme.border,
+                        opacity: disabled ? 0.4 : 1,
+                      }}
+                    >
+                      <FolderShape color={f.color} size={38} />
+                      <View style={{ flex: 1 }}>
+                        <Text
+                          style={{ fontFamily: theme.fonts.serifMedium, fontSize: 17, color: theme.text }}
+                          numberOfLines={1}
+                        >
+                          {f.name}
+                        </Text>
+                        {disabled ? (
+                          <Text style={{ fontSize: 11.5, color: theme.textTertiary, marginTop: 2 }}>
+                            would create a loop
+                          </Text>
+                        ) : (
+                          f.childCount > 0 && (
+                            <Text style={{ fontSize: 12, color: theme.textMuted, marginTop: 2 }}>
+                              {f.childCount} {f.childCount === 1 ? 'item' : 'items'}
+                            </Text>
+                          )
+                        )}
+                      </View>
+                      <ChevronRight size={16} color={theme.textTertiary} />
+                    </Pressable>
+                  );
+                })
+              )}
+            </ScrollView>
           )}
-        </Pressable>
-      </View>
-      <CornerVine motif="cornerVineB" placement="topLeft" size={56} opacity={0.14} />
-    </CenteredOverlay>
+
+          <View
+            style={{
+              borderTopWidth: 1,
+              borderTopColor: theme.border,
+              padding: 14,
+              gap: 8,
+              flexDirection: 'row',
+            }}
+          >
+            <Pressable
+              onPress={onClose}
+              style={{
+                flex: 1,
+                backgroundColor: theme.surfaceElevated,
+                borderRadius: 12,
+                paddingVertical: 13,
+                alignItems: 'center',
+              }}
+            >
+              <Text style={{ color: theme.textMuted, fontWeight: '700', fontSize: 14 }}>Cancel</Text>
+            </Pressable>
+            <Pressable
+              onPress={confirm}
+              disabled={busy || sameAsCurrent}
+              style={{
+                flex: 1.6,
+                backgroundColor: sameAsCurrent ? theme.surfaceElevated : theme.accent,
+                borderRadius: 12,
+                paddingVertical: 13,
+                alignItems: 'center',
+                opacity: sameAsCurrent ? 0.6 : 1,
+              }}
+            >
+              {busy ? (
+                <ActivityIndicator color={theme.bg} />
+              ) : (
+                <Text
+                  style={{ color: sameAsCurrent ? theme.textMuted : theme.bg, fontWeight: '700', fontSize: 14 }}
+                  numberOfLines={1}
+                >
+                  {buttonLabel}
+                </Text>
+              )}
+            </Pressable>
+          </View>
+          <CornerVine motif="cornerVineB" size={60} opacity={0.14} />
+        </View>
+      </SafeAreaView>
+    </Modal>
   );
 }

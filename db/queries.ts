@@ -89,9 +89,23 @@ export async function reorderDecks(orderedDeckIds: string[], parentId: string | 
   });
 }
 
+export async function rescueOrphans(): Promise<void> {
+  const allDecks = await db.select({ id: decks.id, parentId: decks.parentId }).from(decks);
+  const ids = new Set(allDecks.map((d) => d.id));
+  const orphanIds = allDecks
+    .filter((d) => d.parentId != null && !ids.has(d.parentId))
+    .map((d) => d.id);
+  if (orphanIds.length === 0) return;
+  await db
+    .update(decks)
+    .set({ parentId: null, updatedAt: Date.now() })
+    .where(inArray(decks.id, orphanIds));
+}
+
 export async function listChildren(
   parentId: string | null,
 ): Promise<(Deck & { dueCount: number; newCount: number; lastReviewedAt: number | null; childCount: number })[]> {
+  if (parentId == null) await rescueOrphans();
   const now = Date.now();
   const deckRows = await db
     .select()
@@ -143,6 +157,7 @@ export async function listChildren(
 }
 
 export async function listDueDecks(): Promise<(Deck & { dueCount: number; newCount: number; lastReviewedAt: number | null; crumb: string[] })[]> {
+  await rescueOrphans();
   const now = Date.now();
   const allDecks = await db.select().from(decks);
   const byId = new Map(allDecks.map((d) => [d.id, d] as const));
