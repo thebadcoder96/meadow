@@ -60,16 +60,16 @@ const sources = {
   verseTwoLeaf: require('@/assets/botanical-verse-two-leaf.png'),
   verseVine: require('@/assets/botanical-verse-vine.png'),
   // Placeholders — swap one line each when GPT PNGs land.
-  cornerVineA: require('@/assets/botanical-vine.png'),
-  cornerVineB: require('@/assets/botanical-leaf-cluster.png'),
-  cornerFern: require('@/assets/botanical-stamp-fern.png'),
-  leavingPetal: require('@/assets/botanical-rosebud.png'),
-  closedBud: require('@/assets/botanical-lily-bud.png'),
-  wiltedBell: require('@/assets/botanical-forget-me-not.png'),
-  openingTulip: require('@/assets/botanical-rosebud.png'),
-  freshSprigGreen: require('@/assets/botanical-sprig.png'),
-  importGreeting: require('@/assets/botanical-lavender.png'),
-  fallingLeaves: require('@/assets/botanical-leaf-cluster.png'),
+  cornerVineA: require('@/assets/botanical-corner-vine-a.png'),
+  cornerVineB: require('@/assets/botanical-corner-vine-b.png'),
+  cornerFern: require('@/assets/botanical-corner-fern.png'),
+  leavingPetal: require('@/assets/botanical-leaving-petal.png'),
+  closedBud: require('@/assets/botanical-closed-bud.png'),
+  wiltedBell: require('@/assets/botanical-wilted-bell.png'),
+  openingTulip: require('@/assets/botanical-opening-tulip.png'),
+  freshSprigGreen: require('@/assets/botanical-fresh-sprig-green.png'),
+  importGreeting: require('@/assets/botanical-import-greeting.png'),
+  fallingLeaves: require('@/assets/botanical-falling-leaves.png'),
 };
 
 export function BotanicalMotif({ kind = 'lavender', size = 104, opacity = 1 }: Props) {
