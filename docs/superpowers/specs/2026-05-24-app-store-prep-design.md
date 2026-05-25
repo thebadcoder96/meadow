@@ -52,7 +52,10 @@ These all happen in the meadow-beece repo before the App Store binary build.
 - **About section** — add three new rows:
   - `Privacy Policy` → opens `https://meadow-study.vercel.app/privacy` in browser via `Linking.openURL`
   - `Support` → opens `https://meadow-study.vercel.app/support`
-  - `Scripture: Berean Standard Bible` — small text line, no link needed (public domain notice)
+  - Attribution line: `Scripture: Berean Standard Bible, public domain` (small text, no link)
+
+### 3.1a `app/index.tsx` — stale dev copy fix
+- **Line 151** — empty-state button label currently reads `Import from Claude`. This is leftover dev copy that doesn't make sense to users. Change to `Import a deck`.
 
 ### 3.2 `lib/verses.ts`
 - Swap all 15 verse strings to BSB phrasing (see §4 for full mapping)
@@ -93,7 +96,7 @@ These all happen in the meadow-beece repo before the App Store binary build.
 | Psalm 121:2 | My help comes from the Lord. | My help comes from the LORD. |
 | Lamentations 3:22–23 | His mercies are new every morning. | His mercies are new every morning. *(matches)* |
 
-Many entries are already close to BSB; the changes are minor word-level swaps. With this in place, the Settings → About line "Scripture: Berean Standard Bible (public domain)" is accurate.
+Many entries are already close to BSB; the changes are minor word-level swaps. With this in place, the Settings → About attribution line "Scripture: Berean Standard Bible, public domain" is accurate.
 
 ---
 
@@ -149,8 +152,8 @@ Draft text:
 > Thanks for using Meadow Study. Here's how to get help.
 >
 > **Getting started**
-> 1. Open the app and tap **Library**.
-> 2. Tap **+ New deck** to create one, or tap **Import** to load an Anki, JSON, or Meadow deck file.
+> 1. Open the app. Your decks appear on the home screen under the **Library** section.
+> 2. To add a new deck, open **Settings → Import decks** and pick an Anki, JSON, or Meadow file. Or tap **New folder** on the home screen to organize what's already there.
 > 3. From the home screen, tap a deck to start a study session.
 >
 > **Importing decks**
@@ -165,7 +168,7 @@ Draft text:
 >
 > **Common questions**
 > - *Where is my data stored?* On your device only. Nothing is sent to a server.
-> - *Can I sync between devices?* Not yet. Use the deck export feature to move decks manually.
+> - *Can I sync between devices?* Sync and backup are not available yet.
 > - *I lost a deck.* Decks are stored locally — uninstalling the app will delete them. There's no cloud backup.
 >
 > **Contact**
@@ -191,19 +194,19 @@ Draft:
 > • FSRS scheduling — modern spaced repetition that adapts to you
 > • Daily verse and encouragement (optional, can be turned off)
 > • Two themes — a gentle daylight palette and a soft dark mode
-> • Fully offline — your data stays on your device
+> • Your decks, cards, settings, and study history stay on your device — nothing is uploaded
 > • No accounts, no tracking, no ads
 >
 > **What you won't find**
-> No login. No subscription. No analytics. No data leaving your phone.
+> No login. No subscription. No analytics. Your study data never leaves your phone.
 >
 > Meadow Study is designed for quiet, focused study sessions. Whether you're learning a language, preparing for an exam, or memorizing scripture, it tries to feel like a small green moment in your day.
 
 ### 6.2 Keywords (100 char comma-separated)
 
-Draft: `flashcards,anki,study,spaced repetition,fsrs,review,mcq,cloze,offline,calm,scripture,bible`
+Draft: `flashcards,anki,study,spaced,repetition,fsrs,review,mcq,cloze,offline,calm,bible`
 
-(99 chars — verify final by char-counting after any edits.)
+(90 chars. Comma-separated single words — Apple's keyword field auto-combines them into multi-word queries, so `spaced,repetition` matches "spaced repetition" searches but also expands match coverage.)
 
 ### 6.3 Promotional text (170 char, can be updated without re-review)
 
@@ -229,7 +232,7 @@ Draft:
 > 1. Open Settings → Import decks (or tap Import on the Library screen).
 > 2. Pick any Anki `.apkg`, `.json`, or `.meadow` file from Files. Reviewer can use any small Anki deck downloaded from ankiweb.net for testing.
 >
-> **Privacy:** Meadow Study does not collect data. No analytics, no accounts, no network calls in normal use. All decks and study history live in the app's private storage.
+> **Privacy:** Meadow Study does not collect data. No analytics, no accounts, no third-party SDKs. Meadow Study does not upload your decks, cards, settings, or study history. (The only outbound network use is when the user explicitly taps a link in Settings to view the privacy policy or support page in a browser.)
 >
 > **File type association:** Meadow Study registers `.meadow` as a UTI for deck packs. Opening one from Files imports it.
 
