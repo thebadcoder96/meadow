@@ -32,7 +32,8 @@ This document covers everything needed to move from TestFlight-only → public A
 | Sign-in required | No |
 | App Privacy nutrition label | **Data Not Collected** |
 | Encryption export | Already declared `usesNonExemptEncryption: false` |
-| Privacy/Support hosting | `mmintelligence.ai/meadow/privacy` + `/support` (fallback: GitHub Pages from new `meadow-site` repo) |
+| Privacy/Support hosting | Vercel-hosted Next.js site at `meadow-study.vercel.app` (separate from MMI — this is a personal/gift app under Mishal's personal Apple Developer account). Custom domain can be added later (e.g., `meadowstudy.app`) without re-reviewing the App Store listing. |
+| Support email | `mishalpalakuniyil@gmail.com` |
 | Scripture attribution | **Berean Standard Bible (public domain)** — see §4 |
 | Sample deck | Seeded only on truly empty installs; behaves like a normal deletable deck |
 | Release type | Manual release after approval |
@@ -49,8 +50,8 @@ These all happen in the meadow-beece repo before the App Store binary build.
 - **Line 273** — replace hardcoded `meadow v0.1.0` with `Meadow Study v{Constants.expoConfig?.version ?? '0.2.0'}` via `expo-constants`
 - **Line 274** — keep "Built with love by Mishal." (personal but not Aleece-specific, fine for public listing)
 - **About section** — add three new rows:
-  - `Privacy Policy` → opens `https://mmintelligence.ai/meadow/privacy` in browser via `Linking.openURL`
-  - `Support` → opens `https://mmintelligence.ai/meadow/support`
+  - `Privacy Policy` → opens `https://meadow-study.vercel.app/privacy` in browser via `Linking.openURL`
+  - `Support` → opens `https://meadow-study.vercel.app/support`
   - `Scripture: Berean Standard Bible` — small text line, no link needed (public domain notice)
 
 ### 3.2 `lib/verses.ts`
@@ -96,11 +97,20 @@ Many entries are already close to BSB; the changes are minor word-level swaps. W
 
 ---
 
-## 5. Web Property — mmintelligence.ai
+## 5. Web Property — Vercel
 
-Two new pages on the existing mmintelligence.ai site:
+A small, standalone Next.js site deployed to Vercel at `meadow-study.vercel.app`. Kept separate from `mmintelligence.ai` because this is a personal app under Mishal's personal Apple Developer account, not an MMI product.
 
-### 5.1 `/meadow/privacy`
+**Structure:** new repo `meadow-site` (or similar). Three routes:
+- `/` — minimal landing page (one paragraph + a screenshot, optional)
+- `/privacy` — privacy policy (text below)
+- `/support` — support page (text below)
+
+Stack: Next.js App Router, Tailwind, deploy via `vercel` CLI or GitHub auto-deploy. Static — no backend.
+
+**Optional later:** point a real domain (e.g., `meadowstudy.app`, ~$15/yr) at the Vercel project. App Store Connect lets you update the Privacy/Support URLs after launch without re-review, so this can wait.
+
+### 5.1 `/privacy`
 
 Draft text:
 
@@ -128,9 +138,9 @@ Draft text:
 > If we change anything, the updated policy will appear at this URL with a new "Last updated" date.
 >
 > **Contact**
-> Questions about privacy: [support email — TBD, see §8]
+> Questions about privacy: mishalpalakuniyil@gmail.com
 
-### 5.2 `/meadow/support`
+### 5.2 `/support`
 
 Draft text:
 
@@ -159,7 +169,7 @@ Draft text:
 > - *I lost a deck.* Decks are stored locally — uninstalling the app will delete them. There's no cloud backup.
 >
 > **Contact**
-> Email: [support email — TBD]
+> Email: mishalpalakuniyil@gmail.com
 > Response time: within a few days.
 
 ---
@@ -243,15 +253,12 @@ Screenshots will be captured from a real device running a production build, with
 
 ---
 
-## 8. Open Items For User
+## 8. Resolved Decisions
 
-Before implementation begins, two things need a decision from Mishal:
+Previously open, now locked:
 
-1. **Support email address.** Options:
-   - `support@mmintelligence.ai` (recommended — looks legit, isolates from personal inbox)
-   - `meadowstudy@mmintelligence.ai` (per-app, more specific)
-   - `writemishal@gmail.com` (simplest, but personal)
-2. **Confirm mmintelligence.ai is on Vercel or similar.** If yes, adding `/meadow/privacy` + `/meadow/support` routes is trivial. If it's on something painful (WordPress, Squarespace), we pivot to GitHub Pages from a new `meadow-site` repo.
+- **Support email:** `mishalpalakuniyil@gmail.com` (personal — appropriate for a personal/gift app)
+- **Hosting:** Vercel-hosted Next.js site at `meadow-study.vercel.app`. Separate from MMI to keep personal/company concerns cleanly split. Custom domain optional, post-launch.
 
 ---
 
