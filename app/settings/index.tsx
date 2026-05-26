@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
-import { View, Text, ScrollView, Pressable, TextInput, Switch } from 'react-native';
+import { View, Text, ScrollView, Pressable, TextInput, Switch, Linking } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { BookOpen, ChevronLeft, FileUp, Heart, Palette } from 'lucide-react-native';
+import { BookMarked, BookOpen, ChevronLeft, FileUp, Heart, LifeBuoy, Palette, Shield } from 'lucide-react-native';
 import * as Haptics from 'expo-haptics';
+import Constants from 'expo-constants';
 import { BotanicalMotif } from '@/components/home/BotanicalMotif';
 import { CornerVine } from '@/components/library/CornerVine';
 import { useTheme } from '@/hooks/useTheme';
@@ -219,7 +220,7 @@ export default function Settings() {
             <TextInput
               value={name}
               onChangeText={persistName}
-              placeholder="Aleece"
+              placeholder="Your name"
               placeholderTextColor={theme.textTertiary}
               style={{
                 backgroundColor: theme.bg,
@@ -270,7 +271,9 @@ export default function Settings() {
                 <Heart size={18} color={theme.lavender} strokeWidth={2} />
               </View>
               <View style={{ flex: 1 }}>
-                <Text style={{ color: theme.text, fontSize: 14, lineHeight: 20, fontWeight: '700' }}>meadow v0.1.0</Text>
+                <Text style={{ color: theme.text, fontSize: 14, lineHeight: 20, fontWeight: '700' }}>
+                  Meadow Study v{Constants.expoConfig?.version ?? '1.0.0'}
+                </Text>
                 <Text style={{ color: theme.textMuted, fontSize: 12, marginTop: 3 }}>Built with love by Mishal.</Text>
               </View>
             </View>
@@ -279,6 +282,61 @@ export default function Settings() {
               <Text style={{ color: theme.textTertiary, fontSize: 11.5 }}>Calm clinical botanical, with a hint of whimsy.</Text>
             </View>
             <CornerVine motif="cornerFern" size={58} opacity={0.14} />
+          </View>
+
+          {sectionLabel('Legal & Scripture')}
+          <View style={{ gap: 9 }}>
+            <SettingsRow
+              icon={<Shield size={18} color={theme.accent} strokeWidth={2} />}
+              title="Privacy Policy"
+              body="Read how Meadow Study handles your data."
+              onPress={() => {
+                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                void Linking.openURL('https://meadow-study.vercel.app/privacy');
+              }}
+            />
+            <SettingsRow
+              icon={<LifeBuoy size={18} color={theme.accent} strokeWidth={2} />}
+              title="Support"
+              body="Get help or contact Mishal."
+              onPress={() => {
+                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                void Linking.openURL('https://meadow-study.vercel.app/support');
+              }}
+            />
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 12,
+                backgroundColor: theme.surface,
+                borderRadius: 14,
+                padding: 13,
+                borderWidth: 1,
+                borderColor: theme.border,
+              }}
+            >
+              <View
+                style={{
+                  width: 38,
+                  height: 38,
+                  borderRadius: 13,
+                  backgroundColor: theme.accentSoft,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                <BookMarked size={18} color={theme.accent} strokeWidth={2} />
+              </View>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={{ color: theme.text, fontSize: 14, fontWeight: '700', marginBottom: 3 }}>
+                  Scripture
+                </Text>
+                <Text style={{ color: theme.textMuted, fontSize: 12, lineHeight: 17 }}>
+                  Berean Standard Bible, public domain.
+                </Text>
+              </View>
+            </View>
           </View>
         </ScrollView>
       </View>
