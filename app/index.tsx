@@ -148,7 +148,7 @@ export default function Home() {
         style={{ backgroundColor: theme.accentSoft, paddingVertical: 11, paddingHorizontal: 18, borderRadius: 14, flexDirection: 'row', alignItems: 'center', gap: 7 }}
       >
         <FileUp size={15} color={theme.accent} strokeWidth={2} />
-        <Text style={{ color: theme.accent, fontWeight: '700', fontSize: 14 }}>Import from Claude</Text>
+        <Text style={{ color: theme.accent, fontWeight: '700', fontSize: 14 }}>Import a deck</Text>
       </Pressable>
     </View>
   );
