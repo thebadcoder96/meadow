@@ -4,7 +4,7 @@ import * as Haptics from 'expo-haptics';
 
 interface Props<T extends string> {
   value: T;
-  options: Array<{ value: T; label: string }>;
+  options: { value: T; label: string }[];
   onChange: (v: T) => void;
 }
 

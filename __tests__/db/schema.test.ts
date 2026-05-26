@@ -1,4 +1,4 @@
-import type { Deck, NewDeck, Card, NewCard, Review, NewReview } from '@/db/schema';
+import type { NewDeck, NewCard, NewReview } from '@/db/schema';
 
 describe('db schema types', () => {
   test('NewCard requires the right shape', () => {

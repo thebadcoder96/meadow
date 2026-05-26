@@ -1,4 +1,4 @@
-import { createContext, useState, useEffect, type ReactNode, useMemo } from 'react';
+import { createContext, useState, useEffect, type ReactNode, useMemo, useCallback } from 'react';
 import { themes, getTheme, type Theme, type ThemeId } from '@/lib/theme';
 import { readSetting, writeSetting } from '@/db/settingsStore';
 
@@ -23,10 +23,10 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
-  const setThemeId = (id: ThemeId) => {
+  const setThemeId = useCallback((id: ThemeId) => {
     setThemeIdState(id);
     void writeSetting('theme_id', id);
-  };
+  }, []);
 
   const value = useMemo(() => ({ theme: getTheme(themeId), themeId, setThemeId }), [themeId, setThemeId]);
 

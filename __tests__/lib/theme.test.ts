@@ -3,8 +3,9 @@ import { themes, getTheme } from '@/lib/theme';
 describe('theme', () => {
   test('exports Meadow as default', () => {
     expect(themes.meadow.id).toBe('meadow');
-    expect(themes.meadow.bg).toBe('#FAF7F0');
-    expect(themes.meadow.accent).toBe('#7A9A7E');
+    expect(themes.meadow.bg).toBe('#FDF8EE');
+    expect(themes.meadow.accent).toBe('#55785D');
+    expect(themes.meadow.fonts.serif).toBe('Newsreader_400Regular');
   });
 
   test('exports Midnight', () => {

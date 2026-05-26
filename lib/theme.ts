@@ -17,29 +17,55 @@ export interface Theme {
   error: string;
   errorSoft: string;
   warmAccent: string; // amber-cream for explanation panel
+  lavender: string;
+  lavenderSoft: string;
+  sunflower: string;
+  flowerInk: string;
   fontFamily: 'system' | 'serif' | 'grotesk';
+  fonts: {
+    serif: string;
+    serifItalic: string;
+    serifMedium: string;
+    serifSemiBold: string;
+    serifBold: string;
+    system: undefined;
+  };
   cornerRadius: number;
 }
+
+const fonts = {
+  serif: 'Newsreader_400Regular',
+  serifItalic: 'Newsreader_400Regular_Italic',
+  serifMedium: 'Newsreader_500Medium',
+  serifSemiBold: 'Newsreader_600SemiBold',
+  serifBold: 'Newsreader_700Bold',
+  system: undefined,
+} as const;
 
 export const themes: Record<ThemeId, Theme> = {
   meadow: {
     id: 'meadow',
     name: 'Meadow',
-    bg: '#FAF7F0',
-    surface: '#FFFCF4',
-    surfaceElevated: '#FCF8EC',
-    text: '#3D2E20',
-    textMuted: '#8A7A65',
-    textTertiary: '#B89B6F',
-    border: '#EFE6D2',
-    accent: '#7A9A7E',
-    accentSoft: 'rgba(122, 154, 126, 0.10)',
-    success: '#7A9A7E',
-    successSoft: 'rgba(122, 154, 126, 0.15)',
-    error: '#C97266',
-    errorSoft: 'rgba(201, 114, 102, 0.10)',
-    warmAccent: '#F4EBD3',
+    bg: '#FDF8EE',
+    surface: '#FFFDF7',
+    surfaceElevated: '#F6EFDF',
+    text: '#211A13',
+    textMuted: '#706351',
+    textTertiary: '#9B815E',
+    border: '#E8DCC6',
+    accent: '#55785D',
+    accentSoft: 'rgba(85, 120, 93, 0.12)',
+    success: '#55785D',
+    successSoft: 'rgba(85, 120, 93, 0.14)',
+    error: '#B85C53',
+    errorSoft: 'rgba(184, 92, 83, 0.11)',
+    warmAccent: '#F4E6C4',
+    lavender: '#8060A8',
+    lavenderSoft: 'rgba(128, 96, 168, 0.13)',
+    sunflower: '#E5A92E',
+    flowerInk: '#6B513B',
     fontFamily: 'serif',
+    fonts,
     cornerRadius: 16,
   },
   midnight: {
@@ -59,7 +85,12 @@ export const themes: Record<ThemeId, Theme> = {
     error: '#E07A87',
     errorSoft: 'rgba(224, 122, 135, 0.15)',
     warmAccent: '#2A2235',
+    lavender: '#B498D3',
+    lavenderSoft: 'rgba(180, 152, 211, 0.18)',
+    sunflower: '#E6B84F',
+    flowerInk: '#D9C7B4',
     fontFamily: 'grotesk',
+    fonts,
     cornerRadius: 12,
   },
 };

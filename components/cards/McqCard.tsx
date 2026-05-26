@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { View, Text, Pressable, ScrollView } from 'react-native';
+import { Lightbulb } from 'lucide-react-native';
 import { useTheme } from '@/hooks/useTheme';
 import { Markdown } from '@/lib/markdown';
 import { ExplanationPanel } from '@/components/study/ExplanationPanel';
@@ -104,7 +105,10 @@ export function McqCard({ card, onAnswered }: Props) {
               }}
               style={{ alignSelf: 'flex-start', borderWidth: 1, borderColor: theme.border, paddingVertical: 6, paddingHorizontal: 12, borderRadius: 999 }}
             >
-              <Text style={{ color: theme.textMuted, fontSize: 11.5, fontWeight: '500' }}>💡 Show hint</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                <Lightbulb size={13} color={theme.textMuted} strokeWidth={1.8} />
+                <Text style={{ color: theme.textMuted, fontSize: 11.5, fontWeight: '500' }}>Show hint</Text>
+              </View>
             </Pressable>
           ) : (
             <View style={{ backgroundColor: theme.accentSoft, borderRadius: 10, padding: 10 }}>
