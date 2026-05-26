@@ -12,6 +12,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { ThemeProvider } from '@/components/ThemeProvider';
 import { runMigrations } from '@/db/client';
+import { seedSampleDeckIfNeeded } from '@/db/seedSampleDeck';
 import { useSettings } from '@/store/settings';
 import { useTheme } from '@/hooks/useTheme';
 import '../global.css';
@@ -51,10 +52,11 @@ export default function RootLayout() {
 
   useEffect(() => {
     runMigrations()
+      .then(() => seedSampleDeckIfNeeded())
       .then(() => useSettings.getState().hydrate())
       .then(() => setReady(true))
       .catch((err) => {
-        console.error('Migration/hydrate failed:', err);
+        console.error('Migration/seed/hydrate failed:', err);
         setReady(true);
       });
   }, []);
