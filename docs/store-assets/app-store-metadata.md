@@ -58,7 +58,13 @@ Import Anki decks, study with FSRS, and keep everything on your device. Quiet, o
 
 ## Keywords
 
-flashcards,anki,study,spaced,repetition,fsrs,review,mcq,cloze,offline,calm,bible
+apkg,spaced,repetition,fsrs,review,mcq,cloze,offline,calm,bible,quiz,vocab
+
+Notes: the App Store auto-indexes the app name (Meadow Study) and subtitle
+(Gentle flashcard study), so keywords reusing those words ("study",
+"flashcards") are wasted slots. Apple guideline 2.3.10 disallows naming
+competitor apps in keywords, so "anki" is replaced with "apkg" (the file
+format, which is fair game).
 
 ## What's New
 
@@ -68,7 +74,7 @@ Hello, App Store! Meadow Study launches with deck import, FSRS scheduling, basic
 
 - **Sign-in required:** No
 - **Support email:** mishalpalakuniyil@gmail.com
-- **Copyright:** (C) 2026 Mishal Palakuniyil
+- **Copyright:** © 2026 Mishal Palakuniyil
 - **Demo account:** Not required
 
 ### Review Notes
@@ -82,8 +88,8 @@ To test the app:
 4. Return home to see updated review counts.
 
 To test deck import:
-1. Tap Import on the home screen, or open Settings and choose Import decks if that row is visible in the submitted build.
-2. Pick any Anki .apkg, .json, or .meadow file from Files. Reviewers can use any small Anki deck downloaded from AnkiWeb for testing.
+1. Tap Import in the home screen header, or open Settings and choose "Import decks".
+2. Pick any .apkg, .json, or .meadow file from Files. Reviewers can use any small .apkg deck downloaded from a public deck repository for testing.
 
 Privacy: Meadow Study does not collect data. No analytics, no accounts, no third-party SDKs. Meadow Study does not upload decks, cards, settings, or study history. The only outbound network use is when the user explicitly taps a Settings link to view the privacy policy or support page in a browser.
 
