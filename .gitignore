@@ -42,3 +42,6 @@ yarn-error.*
 
 # superpowers visual brainstorming artifacts
 .superpowers/
+
+# Claude Code local state
+.claude/
