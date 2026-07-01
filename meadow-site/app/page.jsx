@@ -29,11 +29,15 @@ export default function HomePage() {
               study with FSRS scheduling, and keep everything on your device.
             </p>
             <div className="hero-actions">
-              {/* TODO: replace href with real App Store URL after v1.0.0 approval. */}
-              <a className="button button-soon" href="#" aria-disabled="true">
-                App Store soon
+              <a
+                className="button button-primary"
+                href="https://apps.apple.com/us/app/meadow-study/id6768684487"
+                target="_blank"
+                rel="noopener"
+              >
+                Download on the App Store
               </a>
-              <Link className="button button-primary" href="/support">
+              <Link className="button button-secondary" href="/support">
                 How it works
               </Link>
               <Link className="button button-secondary" href="/privacy">
@@ -75,6 +79,77 @@ export default function HomePage() {
               <span className="hard">Hard</span>
               <span className="good">Good</span>
               <span className="easy">Easy</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="skill-band" aria-labelledby="skill-title">
+        <div className="site-shell skill-grid">
+          <div className="skill-copy">
+            <p className="eyebrow">Build decks with Claude</p>
+            <h2 id="skill-title">Turn a topic — or a whole lecture — into a deck.</h2>
+            <p>
+              If you already study with Claude, drop in the Meadow deck-builder skill and
+              ask for cards on anything. Claude produces a <code>.meadow</code> file you
+              open in the app: clinical-vignette MCQs, cloze, and basic cards, tagged and
+              ready to review.
+            </p>
+            <p className="skill-example">
+              <span className="skill-example-label">Try:</span>
+              <span className="skill-example-body">
+                &ldquo;make me a meadow deck on the urea cycle&rdquo;
+              </span>
+            </p>
+            <div className="skill-actions">
+              <a
+                className="button button-primary"
+                href="/downloads/meadow-deck-builder.skill"
+                download
+              >
+                Download skill (.skill)
+              </a>
+              <a
+                className="button button-secondary"
+                href="/downloads/meadow-deck-builder.md"
+                target="_blank"
+                rel="noopener"
+              >
+                View SKILL.md
+              </a>
+            </div>
+          </div>
+
+          <div className="skill-steps" aria-label="Setup steps">
+            <div className="skill-step-block">
+              <p className="skill-step-heading">In Claude apps or Claude.ai</p>
+              <ol>
+                <li>Create a Project (or open an existing one).</li>
+                <li>
+                  Open <a href="/downloads/meadow-deck-builder.md" target="_blank" rel="noopener">SKILL.md</a>{' '}
+                  and paste its contents into the Project&apos;s custom instructions.
+                </li>
+                <li>
+                  Ask: <em>&ldquo;make me a meadow deck on [topic]&rdquo;</em> — download the
+                  artifact, open it on your phone, and import.
+                </li>
+              </ol>
+            </div>
+            <div className="skill-step-block">
+              <p className="skill-step-heading">In Claude Code</p>
+              <ol>
+                <li>Download the <code>.skill</code> file above (it&apos;s a zip).</li>
+                <li>
+                  Unzip and move the <code>meadow-deck-builder</code> folder into
+                  {' '}
+                  <code>~/.claude/skills/</code>{' '}
+                  (or <code>%USERPROFILE%\.claude\skills\</code> on Windows).
+                </li>
+                <li>
+                  Restart Claude Code and ask for a deck. The skill activates on phrases
+                  like &ldquo;make me flashcards on…&rdquo;.
+                </li>
+              </ol>
             </div>
           </div>
         </div>
